@@ -5,6 +5,7 @@ import com.paycircle.dto.CreateGroupRequest;
 import com.paycircle.dto.ExpenseSplitRequest;
 import com.paycircle.dto.GroupResponse;
 import com.paycircle.entity.*;
+
 import com.paycircle.enums.*;
 import com.paycircle.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class DataSeeder implements CommandLineRunner {
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ExpenseRepository expenseRepository;
+    
     private final ExpenseSplitRepository expenseSplitRepository;
     private final BudgetRepository budgetRepository;
     private final RecurringExpenseRepository recurringExpenseRepository;
@@ -43,6 +45,7 @@ public class DataSeeder implements CommandLineRunner {
         }
 
         log.info("Seeding initial demo data for PayCircle...");
+        
 
         // 1. Create Users
         User soham = userRepository.save(User.builder()
@@ -50,6 +53,7 @@ public class DataSeeder implements CommandLineRunner {
                 .email("soham@paycircle.app")
                 .phone("+919876543210")
                 .password(passwordEncoder.encode("password123"))
+                                         
                 .upiId("soham@oksbi")
                 .avatarUrl("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150")
                 .build());
@@ -66,6 +70,7 @@ public class DataSeeder implements CommandLineRunner {
         User rahul = userRepository.save(User.builder()
                 .name("Rahul Verma")
                 .email("rahul@paycircle.app")
+                                         
                 .phone("+919876543212")
                 .password(passwordEncoder.encode("password123"))
                 .upiId("rahul@okhdfc")
@@ -84,6 +89,7 @@ public class DataSeeder implements CommandLineRunner {
         // 2. Create Groups
         Group goaTrip = groupRepository.save(Group.builder()
                 .name("Goa Trip 2026")
+                                             
                 .description("Beach resort, bike rentals, seafood shacks, and water sports")
                 .category(GroupCategory.TRIP)
                 .createdBy(soham)
@@ -99,6 +105,7 @@ public class DataSeeder implements CommandLineRunner {
         // 3. Add Members
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(soham).role(GroupRole.ADMIN).build());
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(priya).role(GroupRole.MEMBER).build());
+        
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(rahul).role(GroupRole.MEMBER).build());
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(ananya).role(GroupRole.MEMBER).build());
 
