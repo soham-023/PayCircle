@@ -18,18 +18,25 @@ export default function QRModal({ isOpen, onClose, details, onPaymentConfirmed }
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     setConfirming(true);
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
-    setTimeout(() => {
+    try {
+      if (onPaymentConfirmed) {
+        await onPaymentConfirmed();
+      }
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+      });
+      setTimeout(() => {
+        setConfirming(false);
+        onClose();
+      }, 600);
+    } catch (e) {
+      console.error('Failed to confirm payment', e);
       setConfirming(false);
-      if (onPaymentConfirmed) onPaymentConfirmed();
-      onClose();
-    }, 1200);
+    }
   };
 
   return (

@@ -42,6 +42,7 @@ export default function Settlements() {
 
   const handlePaySuggestion = (s) => {
     setQrDetails({
+      receiverId: s.toUser.id,
       payeeUpiId: s.toUser.upiId || 'payee@upi',
       payeeName: s.toUser.name,
       amount: s.amount,
@@ -49,6 +50,19 @@ export default function Settlements() {
       upiUri: s.upiDeepLink,
     });
     setQrModalOpen(true);
+  };
+
+  const handleConfirmQrPayment = async () => {
+    if (!qrDetails?.receiverId) return;
+    await settlementAPI.recordSettlement({
+      payerId: user?.id,
+      receiverId: qrDetails.receiverId,
+      amount: qrDetails.amount,
+      paymentMethod: 'UPI',
+      transactionReference: `UPI-${Date.now()}`,
+      notes: qrDetails.transactionNote,
+    });
+    await loadData();
   };
 
   const handleOpenRecord = (payerId, receiverId, amount) => {
@@ -231,7 +245,7 @@ export default function Settlements() {
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
         details={qrDetails}
-        onPaymentConfirmed={loadData}
+        onPaymentConfirmed={handleConfirmQrPayment}
       />
 
       {/* Record Settlement Modal */}

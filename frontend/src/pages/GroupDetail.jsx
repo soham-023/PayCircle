@@ -68,6 +68,7 @@ export default function GroupDetail({ groupId, onBack, onOpenAddExpense }) {
 
   const handlePaySuggestion = (suggestion) => {
     setQrDetails({
+      receiverId: suggestion.toUser.id,
       payeeUpiId: suggestion.toUser.upiId || 'payee@upi',
       payeeName: suggestion.toUser.name,
       amount: suggestion.amount,
@@ -75,6 +76,20 @@ export default function GroupDetail({ groupId, onBack, onOpenAddExpense }) {
       upiUri: suggestion.upiDeepLink,
     });
     setQrModalOpen(true);
+  };
+
+  const handleConfirmQrPayment = async () => {
+    if (!qrDetails?.receiverId) return;
+    await settlementAPI.recordSettlement({
+      groupId: group.id,
+      payerId: user?.id,
+      receiverId: qrDetails.receiverId,
+      amount: qrDetails.amount,
+      paymentMethod: 'UPI',
+      transactionReference: `UPI-${Date.now()}`,
+      notes: qrDetails.transactionNote,
+    });
+    await loadGroupDetails();
   };
 
   const handleToggleRecurring = async (recId) => {
@@ -486,7 +501,7 @@ export default function GroupDetail({ groupId, onBack, onOpenAddExpense }) {
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
         details={qrDetails}
-        onPaymentConfirmed={loadGroupDetails}
+        onPaymentConfirmed={handleConfirmQrPayment}
       />
       <RecordSettlementModal
         isOpen={settlementModalOpen}

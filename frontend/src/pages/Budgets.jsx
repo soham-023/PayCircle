@@ -190,6 +190,29 @@ export default function Budgets() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Category (Optional)
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none"
+                >
+                  <option value="">All Categories</option>
+                  <option value="FOOD_AND_DRINK">Food & Drink</option>
+                  <option value="HOUSING_AND_RENT">Housing & Rent</option>
+                  <option value="TRANSPORTATION">Transportation</option>
+                  <option value="ENTERTAINMENT">Entertainment</option>
+                  <option value="UTILITIES">Utilities</option>
+                  <option value="SHOPPING">Shopping</option>
+                  <option value="TRAVEL">Travel</option>
+                  <option value="GROCERIES">Groceries</option>
+                  <option value="HEALTH">Health</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   Budget Limit (₹)
                 </label>
                 <input

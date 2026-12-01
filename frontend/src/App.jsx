@@ -29,7 +29,9 @@ function MainApp() {
   // Modal triggers
   const [addExpenseModalOpen, setAddExpenseModalOpen] = useState(false);
   const [expenseDefaultGroupId, setExpenseDefaultGroupId] = useState(null);
+  const [editingExpense, setEditingExpense] = useState(null);
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const fetchGroups = async () => {
     try {
@@ -73,7 +75,14 @@ function MainApp() {
   };
 
   const handleOpenAddExpense = (groupId = null) => {
+    setEditingExpense(null);
     setExpenseDefaultGroupId(groupId);
+    setAddExpenseModalOpen(true);
+  };
+
+  const handleOpenEditExpense = (expense) => {
+    setEditingExpense(expense);
+    setExpenseDefaultGroupId(expense.groupId || null);
     setAddExpenseModalOpen(true);
   };
 
@@ -90,8 +99,35 @@ function MainApp() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
+          {/* Mobile Navigation Bar */}
+          <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-3 mb-4 border-b border-slate-200">
+            {[
+              { id: 'dashboard', label: 'Dashboard' },
+              { id: 'groups', label: 'Groups' },
+              { id: 'expenses', label: 'Expenses' },
+              { id: 'settlements', label: 'Settle' },
+              { id: 'requests', label: 'Requests' },
+              { id: 'budgets', label: 'Budgets' },
+              { id: 'analytics', label: 'Analytics' },
+              { id: 'activity', label: 'Activity' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleNavigate(item.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+                  currentTab === item.id
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'bg-white text-slate-600 border border-slate-200'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
           {currentTab === 'dashboard' && (
             <Dashboard
+              key={`dash-${refreshKey}`}
               onNavigate={handleNavigate}
               onOpenAddExpense={() => handleOpenAddExpense(null)}
               onOpenCreateGroup={() => setCreateGroupModalOpen(true)}
@@ -101,6 +137,7 @@ function MainApp() {
 
           {currentTab === 'groups' && !selectedGroupId && (
             <Groups
+              key={`groups-${refreshKey}`}
               onSelectGroup={(id) => setSelectedGroupId(id)}
               onOpenCreateGroup={() => setCreateGroupModalOpen(true)}
             />
@@ -108,6 +145,7 @@ function MainApp() {
 
           {currentTab === 'groups' && selectedGroupId && (
             <GroupDetail
+              key={`group-${selectedGroupId}-${refreshKey}`}
               groupId={selectedGroupId}
               onBack={() => setSelectedGroupId(null)}
               onOpenAddExpense={(gid) => handleOpenAddExpense(gid)}
@@ -115,31 +153,35 @@ function MainApp() {
           )}
 
           {currentTab === 'expenses' && (
-            <Expenses onOpenAddExpense={() => handleOpenAddExpense(null)} />
+            <Expenses
+              key={`expenses-${refreshKey}`}
+              onOpenAddExpense={() => handleOpenAddExpense(null)}
+              onOpenEditExpense={handleOpenEditExpense}
+            />
           )}
 
           {currentTab === 'settlements' && (
-            <Settlements />
+            <Settlements key={`settlements-${refreshKey}`} />
           )}
 
           {currentTab === 'requests' && (
-            <PaymentRequests />
+            <PaymentRequests key={`requests-${refreshKey}`} />
           )}
 
           {currentTab === 'budgets' && (
-            <Budgets />
+            <Budgets key={`budgets-${refreshKey}`} />
           )}
 
           {currentTab === 'analytics' && (
-            <Analytics />
+            <Analytics key={`analytics-${refreshKey}`} />
           )}
 
           {currentTab === 'activity' && (
-            <ActivityLog />
+            <ActivityLog key={`activity-${refreshKey}`} />
           )}
 
           {currentTab === 'profile' && (
-            <Profile />
+            <Profile key={`profile-${refreshKey}`} />
           )}
         </main>
       </div>
@@ -147,13 +189,16 @@ function MainApp() {
       {/* Global Modals */}
       <AddExpenseModal
         isOpen={addExpenseModalOpen}
-        onClose={() => setAddExpenseModalOpen(false)}
+        onClose={() => {
+          setAddExpenseModalOpen(false);
+          setEditingExpense(null);
+        }}
         groups={groups}
         defaultGroupId={expenseDefaultGroupId}
+        editingExpense={editingExpense}
         onExpenseAdded={() => {
           fetchGroups();
-          // Trigger reload on current view
-          handleNavigate(currentTab, selectedGroupId);
+          setRefreshKey((k) => k + 1);
         }}
       />
 
@@ -162,6 +207,7 @@ function MainApp() {
         onClose={() => setCreateGroupModalOpen(false)}
         onGroupCreated={() => {
           fetchGroups();
+          setRefreshKey((k) => k + 1);
           handleNavigate('groups');
         }}
       />

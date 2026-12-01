@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Receipt, Plus, Search, Trash2, Calendar, User, Tag } from 'lucide-react';
+import { Receipt, Plus, Search, Trash2, Pencil, Calendar, User, Tag } from 'lucide-react';
 import { expenseAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatCurrency, formatDate, getCategoryBadge } from '../utils/formatters';
 
-export default function Expenses({ onOpenAddExpense }) {
+export default function Expenses({ onOpenAddExpense, onOpenEditExpense }) {
   const { user } = useAuth();
   const [expenses, setExpenses] = useState([]);
   const [search, setSearch] = useState('');
@@ -135,13 +135,24 @@ export default function Expenses({ onOpenAddExpense }) {
                     </div>
 
                     {isPayer && (
-                      <button
-                        onClick={() => handleDelete(exp.id, exp.title)}
-                        className="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition"
-                        title="Delete expense"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        {onOpenEditExpense && (
+                          <button
+                            onClick={() => onOpenEditExpense(exp)}
+                            className="p-2 text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition"
+                            title="Edit expense"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleDelete(exp.id, exp.title)}
+                          className="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition"
+                          title="Delete expense"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

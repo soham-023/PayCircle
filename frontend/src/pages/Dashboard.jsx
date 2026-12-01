@@ -53,6 +53,7 @@ export default function Dashboard({ onNavigate, onOpenAddExpense, onOpenCreateGr
 
   const handlePaySuggestion = (suggestion) => {
     setSelectedSettlement({
+      receiverId: suggestion.toUser.id,
       payeeUpiId: suggestion.toUser.upiId || 'payee@upi',
       payeeName: suggestion.toUser.name,
       amount: suggestion.amount,
@@ -60,6 +61,19 @@ export default function Dashboard({ onNavigate, onOpenAddExpense, onOpenCreateGr
       upiUri: suggestion.upiDeepLink,
     });
     setQrModalOpen(true);
+  };
+
+  const handleConfirmQrPayment = async () => {
+    if (!selectedSettlement?.receiverId) return;
+    await settlementAPI.recordSettlement({
+      payerId: user?.id,
+      receiverId: selectedSettlement.receiverId,
+      amount: selectedSettlement.amount,
+      paymentMethod: 'UPI',
+      transactionReference: `UPI-${Date.now()}`,
+      notes: selectedSettlement.transactionNote,
+    });
+    await loadData();
   };
 
   const netBal = overallBalances?.netBalance || 0;
@@ -368,7 +382,7 @@ export default function Dashboard({ onNavigate, onOpenAddExpense, onOpenCreateGr
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
         details={selectedSettlement}
-        onPaymentConfirmed={loadData}
+        onPaymentConfirmed={handleConfirmQrPayment}
       />
     </div>
   );

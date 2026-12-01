@@ -17,7 +17,7 @@ const CATEGORIES = [
   { id: 'OTHER', label: 'General / Other', icon: '📝' },
 ];
 
-export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupId, onExpenseAdded }) {
+export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupId, editingExpense, onExpenseAdded }) {
   const { user } = useAuth();
 
   const [groupId, setGroupId] = useState(defaultGroupId || '');
@@ -36,33 +36,55 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (defaultGroupId) {
-      setGroupId(defaultGroupId);
-    } else if (groups && groups.length > 0 && !groupId) {
-      setGroupId(groups[0].id);
+    if (!isOpen) return;
+    setError('');
+    if (editingExpense) {
+      setGroupId(editingExpense.groupId || defaultGroupId || (groups?.[0]?.id ?? ''));
+      setTitle(editingExpense.title || '');
+      setAmount(String(editingExpense.amount || ''));
+      setCategory(editingExpense.category || 'FOOD_AND_DRINK');
+      setSplitType(editingExpense.splitType || 'EQUAL');
+      setPaidById(editingExpense.paidBy?.id || user?.id || '');
+      setExpenseDate(editingExpense.expenseDate || new Date().toISOString().split('T')[0]);
+      setDescription(editingExpense.description || '');
+    } else {
+      setGroupId(defaultGroupId || (groups?.[0]?.id ?? ''));
+      setTitle('');
+      setAmount('');
+      setCategory('FOOD_AND_DRINK');
+      setSplitType('EQUAL');
+      setPaidById(user?.id || '');
+      setExpenseDate(new Date().toISOString().split('T')[0]);
+      setDescription('');
     }
-  }, [defaultGroupId, groups]);
+  }, [isOpen, editingExpense, defaultGroupId, groups, user]);
 
   useEffect(() => {
     if (groups && groupId) {
       const g = groups.find((grp) => String(grp.id) === String(groupId));
       setSelectedGroup(g);
       if (g && g.members) {
-        // Initialize splits for all group members
+        const existingMap = new Map();
+        if (editingExpense?.splits) {
+          editingExpense.splits.forEach((s) => existingMap.set(s.user?.id, s));
+        }
         setMemberSplits(
-          g.members.map((m) => ({
-            userId: m.user.id,
-            name: m.user.name,
-            phone: m.user.phone,
-            included: true,
-            exactAmount: '',
-            percentage: '',
-            shares: 1,
-          }))
+          g.members.map((m) => {
+            const prev = existingMap.get(m.user.id);
+            return {
+              userId: m.user.id,
+              name: m.user.name,
+              phone: m.user.phone,
+              included: editingExpense ? Boolean(prev) : true,
+              exactAmount: prev ? String(prev.amount ?? '') : '',
+              percentage: prev?.percentage != null ? String(prev.percentage) : '',
+              shares: prev?.shares || 1,
+            };
+          })
         );
       }
     }
-  }, [groupId, groups]);
+  }, [groupId, groups, editingExpense, isOpen]);
 
   if (!isOpen) return null;
 
@@ -135,7 +157,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
           return item;
         });
 
-      await expenseAPI.createExpense({
+      const payload = {
         groupId: groupId ? parseInt(groupId, 10) : null,
         title: title.trim(),
         description: description.trim(),
@@ -145,7 +167,13 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
         paidById: paidById ? parseInt(paidById, 10) : user?.id,
         expenseDate,
         splits: splitsPayload,
-      });
+      };
+
+      if (editingExpense) {
+        await expenseAPI.updateExpense(editingExpense.id, payload);
+      } else {
+        await expenseAPI.createExpense(payload);
+      }
 
       if (onExpenseAdded) onExpenseAdded();
       onClose();
@@ -166,7 +194,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
               <Receipt className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h3 className="text-xl font-bold">Add New Expense</h3>
+              <h3 className="text-xl font-bold">{editingExpense ? 'Edit Expense' : 'Add New Expense'}</h3>
               <p className="text-emerald-100 text-xs">Split bills equally, by exact amount, %, or shares</p>
             </div>
           </div>
@@ -427,7 +455,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
               disabled={loading || !validation.valid}
               className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/20 text-xs transition disabled:opacity-50"
             >
-              {loading ? 'Adding Expense...' : 'Save & Split Expense'}
+              {loading ? (editingExpense ? 'Updating...' : 'Adding Expense...') : (editingExpense ? 'Update Expense' : 'Save & Split Expense')}
             </button>
           </div>
         </form>
