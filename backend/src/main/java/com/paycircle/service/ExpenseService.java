@@ -32,6 +32,7 @@ public class ExpenseService {
     private final GroupService groupService;
     private final ActivityService activityService;
     private final NotificationService notificationService;
+    private final BudgetRepository budgetRepository;
 
     @Transactional
     public ExpenseResponse createExpense(CreateExpenseRequest request) {
@@ -85,6 +86,41 @@ public class ExpenseService {
                         NotificationType.EXPENSE_ADDED,
                         savedExpense.getId()
                 );
+            }
+        }
+
+        // Check group budgets for threshold alerts
+        if (group != null) {
+            LocalDate expDate = savedExpense.getExpenseDate();
+            List<Budget> groupBudgets = budgetRepository.findByGroupIdAndMonthAndYear(
+                    group.getId(), expDate.getMonthValue(), expDate.getYear());
+            if (!groupBudgets.isEmpty()) {
+                LocalDate start = LocalDate.of(expDate.getYear(), expDate.getMonthValue(), 1);
+                LocalDate end = start.plusMonths(1).minusDays(1);
+                List<Expense> monthExpenses = expenseRepository.findByGroupIdAndDateBetween(group.getId(), start, end);
+                for (Budget b : groupBudgets) {
+                    if (b.getCategory() == null || b.getCategory().equals(savedExpense.getCategory())) {
+                        BigDecimal spent = monthExpenses.stream()
+                                .filter(e -> b.getCategory() == null || b.getCategory().equals(e.getCategory()))
+                                .map(Expense::getAmount)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        BigDecimal limit = b.getLimitAmount();
+                        if (limit.compareTo(BigDecimal.ZERO) > 0) {
+                            double pct = spent.divide(limit, 4, RoundingMode.HALF_UP)
+                                    .multiply(BigDecimal.valueOf(100)).doubleValue();
+                            if (pct >= (b.getAlertThresholdPercent() != null ? b.getAlertThresholdPercent() : 80)) {
+                                String statusLabel = spent.compareTo(limit) > 0 ? "exceeded" : "reached " + Math.round(pct) + "% of";
+                                notificationService.send(
+                                        currentUser,
+                                        "Budget Alert: " + group.getName(),
+                                        "Group spending (₹" + spent + ") has " + statusLabel + " the monthly limit (₹" + limit + ").",
+                                        NotificationType.BUDGET_ALERT,
+                                        b.getId()
+                                );
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -245,6 +281,55 @@ public class ExpenseService {
         Expense expense = expenseRepository.findById(expenseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id: " + expenseId));
         return mapToResponse(expense);
+    }
+
+    @Transactional
+    public ExpenseResponse updateExpense(Long expenseId, CreateExpenseRequest request) {
+        User currentUser = userService.getCurrentAuthenticatedUser();
+        Expense expense = expenseRepository.findById(expenseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Expense not found with id: " + expenseId));
+
+        if (!expense.getPaidBy().getId().equals(currentUser.getId()) &&
+                (expense.getGroup() == null || !expense.getGroup().getCreatedBy().getId().equals(currentUser.getId()))) {
+            throw new BadRequestException("Only the payer or group creator can update this expense");
+        }
+
+        Group group = expense.getGroup();
+        if (request.getGroupId() != null && (group == null || !group.getId().equals(request.getGroupId()))) {
+            groupService.validateMembership(request.getGroupId(), currentUser.getId());
+            group = groupRepository.findById(request.getGroupId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Group not found with id: " + request.getGroupId()));
+        }
+
+        User payer = expense.getPaidBy();
+        if (request.getPaidById() != null && !request.getPaidById().equals(payer.getId())) {
+            payer = userRepository.findById(request.getPaidById())
+                    .orElseThrow(() -> new ResourceNotFoundException("Payer user not found with id: " + request.getPaidById()));
+        }
+
+        BigDecimal totalAmount = request.getAmount().setScale(2, RoundingMode.HALF_UP);
+
+        expense.setGroup(group);
+        expense.setTitle(request.getTitle().trim());
+        expense.setDescription(request.getDescription());
+        expense.setAmount(totalAmount);
+        expense.setCategory(request.getCategory());
+        expense.setSplitType(request.getSplitType());
+        expense.setPaidBy(payer);
+        expense.setExpenseDate(request.getExpenseDate() != null ? request.getExpenseDate() : expense.getExpenseDate());
+        expense.setReceiptUrl(request.getReceiptUrl());
+
+        expense.getSplits().clear();
+        Expense savedExpense = expenseRepository.saveAndFlush(expense);
+
+        List<ExpenseSplit> calculatedSplits = calculateSplits(savedExpense, request.getSplits(), totalAmount, request.getSplitType());
+        expenseSplitRepository.saveAll(calculatedSplits);
+        savedExpense.getSplits().addAll(calculatedSplits);
+
+        activityService.log(group, currentUser, ActivityType.EXPENSE_UPDATED,
+                currentUser.getName() + " updated expense '" + savedExpense.getTitle() + "' (₹" + totalAmount + ")");
+
+        return mapToResponse(savedExpense);
     }
 
     @Transactional

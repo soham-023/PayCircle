@@ -49,6 +49,12 @@ public class ExpenseController {
         return ResponseEntity.ok(expenseService.getExpenseById(id));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Update an existing expense and recalculate splits")
+    public ResponseEntity<ExpenseResponse> updateExpense(@PathVariable Long id, @Valid @RequestBody CreateExpenseRequest request) {
+        return ResponseEntity.ok(expenseService.updateExpense(id, request));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete an expense (payer only)")
     public ResponseEntity<Void> deleteExpense(@PathVariable Long id) {

@@ -188,13 +188,42 @@ public class SettlementEngineService {
 
         BigDecimal netBalance = totalYouAreOwed.subtract(totalYouOwe);
 
-        // Generate suggestions
-        Map<Long, BigDecimal> algMap = new HashMap<>(friendNetBalances);
-        algMap.put(currentUserId, netBalance);
-        Map<Long, UserSummaryResponse> algUsers = new HashMap<>(friendUsers);
-        algUsers.put(currentUserId, userService.mapToSummary(currentUser));
+        // Generate direct bilateral suggested settlements per friend (avoids cross-group mixing)
+        List<SuggestedSettlement> suggestedSettlements = new ArrayList<>();
+        UserSummaryResponse currentUserSummary = userService.mapToSummary(currentUser);
 
-        List<SuggestedSettlement> suggestedSettlements = DebtSimplifier.simplifyDebts(algUsers, algMap);
+        for (Map.Entry<Long, BigDecimal> entry : friendNetBalances.entrySet()) {
+            BigDecimal bal = entry.getValue().setScale(2, RoundingMode.HALF_UP);
+            UserSummaryResponse friend = friendUsers.get(entry.getKey());
+            if (friend == null) continue;
+
+            if (bal.compareTo(new BigDecimal("0.01")) >= 0) {
+                // Friend owes current user
+                String upiLink = (currentUserSummary.getUpiId() != null && !currentUserSummary.getUpiId().isBlank())
+                        ? com.paycircle.util.UpiUtil.generateUpiUri(currentUserSummary.getUpiId(), currentUserSummary.getName(), bal, "PayCircle settlement")
+                        : null;
+                suggestedSettlements.add(SuggestedSettlement.builder()
+                        .fromUser(friend)
+                        .toUser(currentUserSummary)
+                        .amount(bal)
+                        .upiDeepLink(upiLink)
+                        .build());
+            } else if (bal.compareTo(new BigDecimal("-0.01")) <= 0) {
+                // Current user owes friend
+                BigDecimal absAmt = bal.abs();
+                String upiLink = (friend.getUpiId() != null && !friend.getUpiId().isBlank())
+                        ? com.paycircle.util.UpiUtil.generateUpiUri(friend.getUpiId(), friend.getName(), absAmt, "PayCircle settlement")
+                        : null;
+                suggestedSettlements.add(SuggestedSettlement.builder()
+                        .fromUser(currentUserSummary)
+                        .toUser(friend)
+                        .amount(absAmt)
+                        .upiDeepLink(upiLink)
+                        .build());
+            }
+        }
+
+        suggestedSettlements.sort((a, b) -> b.getAmount().compareTo(a.getAmount()));
 
         return OverallBalanceSummaryResponse.builder()
                 .totalYouAreOwed(totalYouAreOwed)

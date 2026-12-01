@@ -191,7 +191,11 @@ public class GroupService {
         User removedUser = userRepository.findById(memberUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + memberUserId));
 
-        groupMemberRepository.deleteByGroupIdAndUserId(groupId, memberUserId);
+        GroupMember memberToRemove = groupMemberRepository.findByGroupIdAndUserId(groupId, memberUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User is not a member of this group"));
+
+        group.getMembers().remove(memberToRemove);
+        groupMemberRepository.delete(memberToRemove);
 
         activityService.log(group, currentUser, ActivityType.MEMBER_REMOVED,
                 currentUser.getName() + " removed " + removedUser.getName() + " from the group");
