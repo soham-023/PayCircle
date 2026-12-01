@@ -262,7 +262,7 @@ PayCircle/
 │   ├── tailwind.config.js
 │   └── Dockerfile
 ├── postman/
-│   └── PayCircle_API_Collection.postman_json
+│   └── PayCircle_API_Collection.postman_collection.json
 ├── docker-compose.yml
 └── README.md
 ```
