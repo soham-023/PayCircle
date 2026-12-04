@@ -26,7 +26,9 @@ public class OpenApiConfig {
                         .version("1.0.0")
                         .description("Split Smart. Pay Fair. Stay Connected. Complete backend REST API documentation for PayCircle group expense management, settlement engine, UPI payment requests, and budget analytics.")
                         .contact(new Contact().name("PayCircle Engineering").email("support@paycircle.app"))
+                      
                         .license(new License().name("Apache 2.0").url("https://springdoc.org")))
+            
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new Components()
                         .addSecuritySchemes(securitySchemeName,
