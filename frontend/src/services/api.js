@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
+  
   baseURL: '/api',
   headers: {
     'Content-Type': 'application/json',
@@ -21,11 +22,14 @@ api.interceptors.request.use((config) => {
 
 // Interceptor to handle unauthorized response
 api.interceptors.response.use(
+  
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
       // Clear token if invalid or expired
+      
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+        
         localStorage.removeItem('paycircle_token');
         localStorage.removeItem('paycircle_user');
       }
@@ -43,6 +47,7 @@ export const authAPI = {
 export const userAPI = {
   getProfile: () => api.get('/users/me'),
   getUserById: (id) => api.get(`/users/${id}`),
+  
   updateProfile: (data) => api.put('/users/me', data),
   
   searchUsers: (query) => api.get(`/users/search?query=${encodeURIComponent(query)}`),
@@ -52,6 +57,7 @@ export const groupAPI = {
   getGroups: () => api.get('/groups'),
   getGroupById: (id) => api.get(`/groups/${id}`),
   createGroup: (data) => api.post('/groups', data),
+  
   updateGroup: (id, data) => api.put(`/groups/${id}`, data),
   addMember: (groupId, data) => api.post(`/groups/${groupId}/members`, data),
   
@@ -63,6 +69,7 @@ export const expenseAPI = {
   getUserExpenses: () => api.get('/expenses/my'),
   
   getExpenseById: (id) => api.get(`/expenses/${id}`),
+  
   createExpense: (data) => api.post('/expenses', data),
   updateExpense: (id, data) => api.put(`/expenses/${id}`, data),
   deleteExpense: (id) => api.delete(`/expenses/${id}`),
