@@ -56,7 +56,9 @@ export const userAPI = {
 export const groupAPI = {
   getGroups: () => api.get('/groups'),
   getGroupById: (id) => api.get(`/groups/${id}`),
+  
   createGroup: (data) => api.post('/groups', data),
+  
   
   updateGroup: (id, data) => api.put(`/groups/${id}`, data),
   addMember: (groupId, data) => api.post(`/groups/${groupId}/members`, data),
@@ -72,6 +74,7 @@ export const expenseAPI = {
   
   createExpense: (data) => api.post('/expenses', data),
   updateExpense: (id, data) => api.put(`/expenses/${id}`, data),
+  
   deleteExpense: (id) => api.delete(`/expenses/${id}`),
 };
 
@@ -79,6 +82,7 @@ export const settlementAPI = {
   getGroupBalances: (groupId) => api.get(`/settlements/group/${groupId}/balances`),
   getOverallBalances: () => api.get('/settlements/overall'),
   recordSettlement: (data) => api.post('/settlements', data),
+  
   getGroupSettlements: (groupId) => api.get(`/settlements/group/${groupId}`),
   getUserSettlements: () => api.get('/settlements/my'),
 };
@@ -86,6 +90,7 @@ export const settlementAPI = {
 export const paymentRequestAPI = {
   getRequests: () => api.get('/payment-requests/my'),
   createRequest: (data) => api.post('/payment-requests', data),
+  
   respondRequest: (id, action, transactionRef) =>
     api.post(`/payment-requests/${id}/respond?action=${action}${transactionRef ? `&transactionRef=${encodeURIComponent(transactionRef)}` : ''}`),
   getUpiDetails: (id) => api.get(`/payment-requests/${id}/upi-details`),
