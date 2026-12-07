@@ -6,6 +6,7 @@ import com.paycircle.entity.ActivityLog;
 import com.paycircle.entity.Group;
 import com.paycircle.entity.User;
 import com.paycircle.enums.ActivityType;
+
 import com.paycircle.repository.ActivityLogRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +24,7 @@ public class ActivityService {
 
     @Transactional
     public void log(Group group, User user, ActivityType type, String description) {
+        
         ActivityLog log = ActivityLog.builder()
                 .group(group)
                 .user(user)
@@ -34,6 +36,7 @@ public class ActivityService {
 
     @Transactional(readOnly = true)
     public List<ActivityLogResponse> getGroupActivities(Long groupId, int limit) {
+        
         return activityLogRepository.findByGroupIdOrderByCreatedAtDesc(groupId, PageRequest.of(0, limit))
                 .stream()
                 .map(this::mapToResponse)
@@ -42,6 +45,7 @@ public class ActivityService {
 
     @Transactional(readOnly = true)
     public List<ActivityLogResponse> getUserFeed(Long userId, int limit) {
+        
         return activityLogRepository.findUserFeed(userId, PageRequest.of(0, limit))
                 .stream()
                 .map(this::mapToResponse)
@@ -51,6 +55,7 @@ public class ActivityService {
     public ActivityLogResponse mapToResponse(ActivityLog log) {
         return ActivityLogResponse.builder()
                 .id(log.getId())
+            
                 .groupId(log.getGroup() != null ? log.getGroup().getId() : null)
                 .groupName(log.getGroup() != null ? log.getGroup().getName() : null)
                 .user(UserSummaryResponse.builder()
@@ -58,6 +63,7 @@ public class ActivityService {
                         .name(log.getUser().getName())
                         .email(log.getUser().getEmail())
                         .phone(log.getUser().getPhone())
+                      
                         .upiId(log.getUser().getUpiId())
                         .avatarUrl(log.getUser().getAvatarUrl())
                         .build())
