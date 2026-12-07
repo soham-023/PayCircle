@@ -70,12 +70,14 @@ public class GroupService {
                 if (!cleanPhone.equalsIgnoreCase(creator.getPhone())) {
                     userRepository.findByPhone(cleanPhone).ifPresent(user -> {
                         if (!groupMemberRepository.existsByGroupIdAndUserId(savedGroup.getId(), user.getId())) {
+                            
                             GroupMember member = GroupMember.builder()
                                     .group(savedGroup)
                                     .user(user)
                                 
                                     .role(GroupRole.MEMBER)
                                     .build();
+                            
                             groupMemberRepository.save(member);
                             savedGroup.getMembers().add(member);
 
@@ -83,6 +85,7 @@ public class GroupService {
                                     user,
                                     "Added to Group",
                                     creator.getName() + " added you to the group '" + savedGroup.getName() + "'",
+                                
                                     NotificationType.MEMBER_JOINED,
                                     savedGroup.getId()
                             );
@@ -101,6 +104,7 @@ public class GroupService {
     @Transactional(readOnly = true)
     public List<GroupResponse> getUserGroups() {
         User currentUser = userService.getCurrentAuthenticatedUser();
+        
         List<Group> groups = groupRepository.findAllByUserId(currentUser.getId());
         return groups.stream().map(this::mapToResponse).collect(Collectors.toList());
     }
