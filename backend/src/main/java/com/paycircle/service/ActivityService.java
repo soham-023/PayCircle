@@ -57,11 +57,13 @@ public class ActivityService {
                 .id(log.getId())
             
                 .groupId(log.getGroup() != null ? log.getGroup().getId() : null)
+            
                 .groupName(log.getGroup() != null ? log.getGroup().getName() : null)
                 .user(UserSummaryResponse.builder()
                         .id(log.getUser().getId())
                         .name(log.getUser().getName())
                         .email(log.getUser().getEmail())
+                      
                         .phone(log.getUser().getPhone())
                       
                         .upiId(log.getUser().getUpiId())
