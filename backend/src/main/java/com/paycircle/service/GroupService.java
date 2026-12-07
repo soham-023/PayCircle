@@ -6,6 +6,7 @@ import com.paycircle.entity.Group;
 import com.paycircle.entity.GroupMember;
 import com.paycircle.entity.User;
 import com.paycircle.enums.ActivityType;
+
 import com.paycircle.enums.GroupRole;
 import com.paycircle.enums.NotificationType;
 import com.paycircle.exception.BadRequestException;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
 public class GroupService {
 
     private final GroupRepository groupRepository;
+    
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final ExpenseRepository expenseRepository;
@@ -38,6 +40,7 @@ public class GroupService {
 
     @Transactional
     public GroupResponse createGroup(CreateGroupRequest request) {
+        
         User creator = userService.getCurrentAuthenticatedUser();
 
         Group group = Group.builder()
@@ -48,6 +51,7 @@ public class GroupService {
                 .build();
 
         Group savedGroup = groupRepository.save(group);
+        
 
         // Add creator as ADMIN
         GroupMember adminMember = GroupMember.builder()
@@ -61,6 +65,7 @@ public class GroupService {
         // Add initial members if provided by phone
         if (request.getInitialMemberPhones() != null) {
             for (String phone : request.getInitialMemberPhones()) {
+                
                 String cleanPhone = phone.trim();
                 if (!cleanPhone.equalsIgnoreCase(creator.getPhone())) {
                     userRepository.findByPhone(cleanPhone).ifPresent(user -> {
@@ -68,6 +73,7 @@ public class GroupService {
                             GroupMember member = GroupMember.builder()
                                     .group(savedGroup)
                                     .user(user)
+                                
                                     .role(GroupRole.MEMBER)
                                     .build();
                             groupMemberRepository.save(member);
