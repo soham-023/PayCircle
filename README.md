@@ -223,9 +223,19 @@ mvn test
 ```
 
 Tests include:
-- `DebtSimplifierTest`: Validates the Min-Cash-Flow greedy debt reduction algorithm under various circular debt graph permutations.
+- `DebtSimplifierTest`: Min-Cash-Flow debt reduction, including all-settled groups, one creditor with many debtors, missing UPI ids, and a check that applying the suggestions zeroes every balance in at most N-1 transfers.
+- `ExpenseSplitCalculationTest`: EQUAL, EXACT, PERCENTAGE and SHARES splits always add up to the expense total to the paisa, plus every rejection path (bad totals, zero shares, duplicate or unknown participants).
+- `UpiUtilTest`: NPCI UPI URI generation (`%20` spaces, escaped notes, app intents for GPay/PhonePe/Paytm) and VPA format validation.
+- `JwtTokenProviderTest`: token round-trip, foreign signing key, expiry and tampering.
+- `GlobalExceptionHandlerTest`: HTTP status and message for every handled error (400/401/403/404/405/500).
 - `AuthControllerTest`: MockMvc integration tests verifying user registration, email login, and phone-number login.
 - `PayCircleApplicationTests`: Verifies full Spring context bootstrapping and database initialization.
+
+### Continuous Integration
+
+Every push and pull request to `main` runs `.github/workflows/ci.yml`:
+- **Backend:** `mvn -B verify` on Temurin JDK 17 (H2 in-memory DB, no Postgres needed).
+- **Frontend:** `npm ci && npm run build` on Node 20.
 
 ---
 
