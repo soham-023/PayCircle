@@ -16,8 +16,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -130,6 +132,13 @@ public class ExpenseService {
     private List<ExpenseSplit> calculateSplits(Expense expense, List<ExpenseSplitRequest> splitRequests, BigDecimal totalAmount, SplitType splitType) {
         if (splitRequests == null || splitRequests.isEmpty()) {
             throw new BadRequestException("At least one participant split must be specified");
+        }
+
+        Set<Long> seenParticipants = new HashSet<>();
+        for (ExpenseSplitRequest req : splitRequests) {
+            if (!seenParticipants.add(req.getUserId())) {
+                throw new BadRequestException("Participant " + req.getUserId() + " is listed more than once in the split");
+            }
         }
 
         List<ExpenseSplit> result = new ArrayList<>();
