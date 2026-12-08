@@ -18,12 +18,23 @@ public class UpiUtil {
             return null;
         }
 
-        String safeUpiId = upiId.trim();
-        String safeName = payeeName != null ? URLEncoder.encode(payeeName.trim(), StandardCharsets.UTF_8) : "Payee";
+        String safeUpiId = encode(upiId.trim());
+        String safeName = encode(payeeName != null && !payeeName.isBlank() ? payeeName.trim() : "Payee");
         String safeAmount = amount != null ? amount.setScale(2, RoundingMode.HALF_UP).toPlainString() : "0.00";
-        String safeNote = note != null ? URLEncoder.encode(note.trim(), StandardCharsets.UTF_8) : "PayCircle Payment";
+        String safeNote = encode(note != null && !note.isBlank() ? note.trim() : "PayCircle Payment");
 
         return String.format("upi://pay?pa=%s&pn=%s&am=%s&tn=%s&cu=INR", safeUpiId, safeName, safeAmount, safeNote);
+    }
+
+    /**
+     * Percent-encodes a UPI query value. URLEncoder uses '+' for spaces (form encoding),
+     * which several UPI apps display literally, so spaces are emitted as %20 instead.
+     * '@' is kept readable because it is part of every VPA.
+     */
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8)
+                .replace("+", "%20")
+                .replace("%40", "@");
     }
 
     public static UpiPaymentDetailsResponse buildPaymentDetails(String upiId, String payeeName, BigDecimal amount, String note) {
