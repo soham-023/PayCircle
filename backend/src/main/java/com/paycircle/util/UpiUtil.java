@@ -6,15 +6,29 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 public class UpiUtil {
+
+    /** NPCI VPA format: handle@psp, e.g. soham@okaxis or 9876543210@ybl. */
+    private static final Pattern VPA_PATTERN = Pattern.compile("^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$");
+
+    private UpiUtil() {
+    }
+
+    /**
+     * Returns true when the value looks like a valid UPI virtual payment address.
+     */
+    public static boolean isValidUpiId(String upiId) {
+        return upiId != null && VPA_PATTERN.matcher(upiId.trim()).matches();
+    }
 
     /**
      * Generates standard NPCI UPI URI string.
      * upi://pay?pa={upiId}&pn={name}&am={amount}&tn={note}&cu=INR
      */
     public static String generateUpiUri(String upiId, String payeeName, BigDecimal amount, String note) {
-        if (upiId == null || upiId.isBlank()) {
+        if (!isValidUpiId(upiId)) {
             return null;
         }
 
