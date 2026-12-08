@@ -75,4 +75,91 @@ public class DebtSimplifierTest {
 
         assertEquals(new BigDecimal("150.00"), totalSettled, "Total settled amount should match total positive credit");
     }
+
+    private static UserSummaryResponse user(long id, String upi) {
+        return UserSummaryResponse.builder().id(id).name("User" + id).phone(String.valueOf(id)).upiId(upi).build();
+    }
+
+    @Test
+    @DisplayName("Returns no suggestions when everyone is settled")
+    public void testAllSettled() {
+        Map<Long, UserSummaryResponse> users = Map.of(1L, user(1, null), 2L, user(2, null));
+        Map<Long, BigDecimal> balances = Map.of(1L, BigDecimal.ZERO, 2L, new BigDecimal("0.004"));
+
+        assertTrue(DebtSimplifier.simplifyDebts(users, balances).isEmpty());
+        assertTrue(DebtSimplifier.simplifyDebts(Map.of(), Map.of()).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Skips balances for users missing from the member map")
+    public void testUnknownUserIgnored() {
+        Map<Long, UserSummaryResponse> users = Map.of(1L, user(1, "u1@upi"), 2L, user(2, "u2@upi"));
+        Map<Long, BigDecimal> balances = new HashMap<>();
+        balances.put(1L, new BigDecimal("40.00"));
+        balances.put(2L, new BigDecimal("-40.00"));
+        balances.put(99L, new BigDecimal("-500.00"));
+
+        List<SuggestedSettlement> suggestions = DebtSimplifier.simplifyDebts(users, balances);
+
+        assertEquals(1, suggestions.size());
+        assertEquals(2L, suggestions.get(0).getFromUser().getId());
+        assertEquals(new BigDecimal("40.00"), suggestions.get(0).getAmount());
+    }
+
+    @Test
+    @DisplayName("One creditor, many debtors: N-1 transfers that clear every debt")
+    public void testSingleCreditorManyDebtors() {
+        Map<Long, UserSummaryResponse> users = new HashMap<>();
+        Map<Long, BigDecimal> balances = new HashMap<>();
+        users.put(1L, user(1, "host@okaxis"));
+        balances.put(1L, new BigDecimal("300.00"));
+        for (long id = 2; id <= 5; id++) {
+            users.put(id, user(id, null));
+            balances.put(id, new BigDecimal("-75.00"));
+        }
+
+        List<SuggestedSettlement> suggestions = DebtSimplifier.simplifyDebts(users, balances);
+
+        assertEquals(4, suggestions.size());
+        suggestions.forEach(s -> {
+            assertEquals(1L, s.getToUser().getId());
+            assertEquals(new BigDecimal("75.00"), s.getAmount());
+            assertTrue(s.getUpiDeepLink().startsWith("upi://pay?pa=host@okaxis"));
+        });
+    }
+
+    @Test
+    @DisplayName("No UPI link when the creditor has no UPI id")
+    public void testNoUpiLinkWithoutCreditorVpa() {
+        Map<Long, UserSummaryResponse> users = Map.of(1L, user(1, null), 2L, user(2, "debtor@upi"));
+        Map<Long, BigDecimal> balances = Map.of(1L, new BigDecimal("10.00"), 2L, new BigDecimal("-10.00"));
+
+        List<SuggestedSettlement> suggestions = DebtSimplifier.simplifyDebts(users, balances);
+
+        assertEquals(1, suggestions.size());
+        assertNull(suggestions.get(0).getUpiDeepLink());
+    }
+
+    @Test
+    @DisplayName("Applying the suggestions brings every balance back to zero")
+    public void testSuggestionsClearAllBalances() {
+        Map<Long, UserSummaryResponse> users = new HashMap<>();
+        Map<Long, BigDecimal> balances = new HashMap<>();
+        String[] values = {"123.45", "-67.89", "-55.56", "210.00", "-150.00", "-60.00"};
+        for (int i = 0; i < values.length; i++) {
+            long id = i + 1;
+            users.put(id, user(id, null));
+            balances.put(id, new BigDecimal(values[i]));
+        }
+
+        List<SuggestedSettlement> suggestions = DebtSimplifier.simplifyDebts(users, balances);
+        assertTrue(suggestions.size() <= values.length - 1, "At most N-1 transfers");
+
+        Map<Long, BigDecimal> after = new HashMap<>(balances);
+        for (SuggestedSettlement s : suggestions) {
+            after.merge(s.getFromUser().getId(), s.getAmount(), BigDecimal::add);
+            after.merge(s.getToUser().getId(), s.getAmount().negate(), BigDecimal::add);
+        }
+        after.values().forEach(b -> assertEquals(0, b.signum(), "Balance left over: " + b));
+    }
 }
