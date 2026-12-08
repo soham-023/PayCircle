@@ -31,6 +31,7 @@ public class RegisterRequest {
     @Size(min = 6, max = 50, message = "Password must be at least 6 characters")
     private String password;
 
+    @Pattern(regexp = "^$|^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$", message = "UPI ID must look like name@bank")
     private String upiId;
 
     private String avatarUrl;
