@@ -25,3 +25,12 @@ yarn-error.log*
 .vscode/
 .DS_Store
 *.log
+
+# Local secrets & environment overrides
+.env
+.env.*
+!.env.example
+
+# Test & coverage output
+frontend/coverage/
+backend/target/site/
