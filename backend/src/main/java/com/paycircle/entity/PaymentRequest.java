@@ -2,6 +2,7 @@ package com.paycircle.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.paycircle.enums.RequestStatus;
+
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -20,6 +21,7 @@ public class PaymentRequest {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    
     private Long id;
 
     @ManyToOne(fetch = FetchType.EAGER)
@@ -33,6 +35,7 @@ public class PaymentRequest {
     private User recipient;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    
     @JoinColumn(name = "group_id")
     @JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "members", "createdBy"})
     private Group group;
