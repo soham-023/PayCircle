@@ -21,6 +21,7 @@ public class CreateGroupRequest {
     @Size(min = 2, max = 100, message = "Group name must be between 2 and 100 characters")
     private String name;
 
+    @Size(max = 255, message = "Description must be at most 255 characters")
     private String description;
 
     @NotNull(message = "Category is required")
