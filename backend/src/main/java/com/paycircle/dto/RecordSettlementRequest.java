@@ -3,6 +3,7 @@ package com.paycircle.dto;
 import com.paycircle.enums.PaymentMethod;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,7 +31,9 @@ public class RecordSettlementRequest {
     @NotNull(message = "Payment method is required")
     private PaymentMethod paymentMethod;
 
+    @Size(max = 100, message = "Transaction reference must be at most 100 characters")
     private String transactionReference;
 
+    @Size(max = 255, message = "Notes must be at most 255 characters")
     private String notes;
 }
