@@ -16,6 +16,7 @@ import com.paycircle.repository.PaymentRequestRepository;
 import com.paycircle.repository.UserRepository;
 import com.paycircle.util.UpiUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentRequestService {
@@ -105,6 +107,7 @@ public class PaymentRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Payment request not found with id: " + requestId));
 
         if (!request.getStatus().equals(RequestStatus.PENDING)) {
+            log.warn("User {} tried to respond to payment request {} which is already {}", currentUser.getId(), requestId, request.getStatus());
             throw new BadRequestException("Request is already in status: " + request.getStatus());
         }
 
@@ -114,6 +117,7 @@ public class PaymentRequestService {
                 throw new UnauthorizedException("Only the recipient can accept this payment request");
             }
 
+            log.info("Payment request {} accepted by user {}", request.getId(), currentUser.getId());
             request.setStatus(RequestStatus.ACCEPTED);
             request.setRespondedAt(LocalDateTime.now());
             PaymentRequest saved = paymentRequestRepository.save(request);
@@ -143,6 +147,7 @@ public class PaymentRequestService {
                 throw new UnauthorizedException("Only the recipient can reject this payment request");
             }
 
+            log.info("Payment request {} rejected by user {}", request.getId(), currentUser.getId());
             request.setStatus(RequestStatus.REJECTED);
             request.setRespondedAt(LocalDateTime.now());
             PaymentRequest saved = paymentRequestRepository.save(request);
@@ -161,6 +166,7 @@ public class PaymentRequestService {
                 throw new UnauthorizedException("Only the sender can cancel this payment request");
             }
 
+            log.info("Payment request {} cancelled by sender {}", request.getId(), currentUser.getId());
             request.setStatus(RequestStatus.CANCELLED);
             request.setRespondedAt(LocalDateTime.now());
             PaymentRequest saved = paymentRequestRepository.save(request);
