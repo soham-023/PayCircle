@@ -6,10 +6,19 @@ on:
   pull_request:
     branches: [main]
 
+# Cancel superseded runs on the same branch/PR so only the latest push is tested.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Backend (Maven)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -26,6 +35,7 @@ jobs:
   frontend:
     name: Frontend (Vite build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
