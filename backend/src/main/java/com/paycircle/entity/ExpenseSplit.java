@@ -21,12 +21,14 @@ public class ExpenseSplit {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    
     @JoinColumn(name = "expense_id", nullable = false)
     @JsonIgnore
     private Expense expense;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id", nullable = false)
+    
     @JsonIgnoreProperties({"password"})
     private User user;
 
