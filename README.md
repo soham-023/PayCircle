@@ -219,7 +219,8 @@ PayCircle includes comprehensive automated tests covering unit algorithms and Sp
 
 ```bash
 cd backend
-mvn test
+mvn test        # unit + integration tests on in-memory H2
+mvn verify      # what CI runs
 ```
 
 Tests include:
@@ -227,6 +228,7 @@ Tests include:
 - `ExpenseSplitCalculationTest`: EQUAL, EXACT, PERCENTAGE and SHARES splits always add up to the expense total to the paisa, plus every rejection path (bad totals, zero shares, duplicate or unknown participants).
 - `UpiUtilTest`: NPCI UPI URI generation (`%20` spaces, escaped notes, app intents for GPay/PhonePe/Paytm) and VPA format validation.
 - `JwtTokenProviderTest`: token round-trip, foreign signing key, expiry and tampering.
+- `BudgetAndRecurringRequestValidationTest` / `PaymentAndGroupRequestValidationTest`: Bean Validation rules on request DTOs (budget threshold 1-100%, month/year range, note/notes/description length caps that match the DB columns, add-member phone format).
 - `GlobalExceptionHandlerTest`: HTTP status and message for every handled error (400/401/403/404/405/500).
 - `AuthControllerTest`: MockMvc integration tests verifying user registration, email login, and phone-number login.
 - `PayCircleApplicationTests`: Verifies full Spring context bootstrapping and database initialization.
@@ -236,6 +238,7 @@ Tests include:
 Every push and pull request to `main` runs `.github/workflows/ci.yml`:
 - **Backend:** `mvn -B verify` on Temurin JDK 17 (H2 in-memory DB, no Postgres needed).
 - **Frontend:** `npm ci && npm run build` on Node 20.
+- Superseded runs on the same branch are cancelled, each job has a 15-minute timeout, and surefire reports are uploaded as an artifact when backend tests fail.
 
 ---
 
@@ -245,7 +248,7 @@ Every push and pull request to `main` runs `.github/workflows/ci.yml`:
 PayCircle/
 ├── backend/
 │   ├── src/main/java/com/paycircle/
-│   │   ├── config/          # Security, OpenAPI, Web, Demo Data Seeder
+│   │   ├── config/          # Security, OpenAPI, Demo Data Seeder
 │   │   ├── controller/      # 12 REST Controllers
 │   │   ├── dto/             # Request & Response Data Transfer Objects
 │   │   ├── entity/          # 11 JPA Entities
