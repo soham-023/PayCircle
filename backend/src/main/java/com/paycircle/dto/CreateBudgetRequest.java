@@ -27,14 +27,17 @@ public class CreateBudgetRequest {
     private BigDecimal limitAmount;
 
     @NotNull(message = "Month is required")
-    @Min(1)
-    @Max(12)
+    @Min(value = 1, message = "Month must be between 1 and 12")
+    @Max(value = 12, message = "Month must be between 1 and 12")
     private Integer month;
 
     @NotNull(message = "Year is required")
-    @Min(2020)
+    @Min(value = 2020, message = "Year must be 2020 or later")
+    @Max(value = 2100, message = "Year must be 2100 or earlier")
     private Integer year;
 
+    @Min(value = 1, message = "Alert threshold must be between 1 and 100 percent")
+    @Max(value = 100, message = "Alert threshold must be between 1 and 100 percent")
     @Builder.Default
     private Integer alertThresholdPercent = 80;
 }
