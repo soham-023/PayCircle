@@ -1,5 +1,7 @@
 package com.paycircle.dto;
 
+import jakarta.validation.constraints.Digits;
+
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -24,6 +26,7 @@ public class CreatePaymentRequestDto {
 
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
+    @Digits(integer = 10, fraction = 2, message = "Amount can have at most 10 digits and 2 decimal places")
     private BigDecimal amount;
 
     // Kept under 255 so the auto-generated settlement note ("Settled via PayCircle Request #id - note") still fits its column.
