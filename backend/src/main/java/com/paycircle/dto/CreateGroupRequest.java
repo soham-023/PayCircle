@@ -1,5 +1,7 @@
 package com.paycircle.dto;
 
+import jakarta.validation.constraints.Pattern;
+
 import com.paycircle.enums.GroupCategory;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -27,5 +29,6 @@ public class CreateGroupRequest {
     @NotNull(message = "Category is required")
     private GroupCategory category;
 
-    private List<String> initialMemberPhones;
+    @Size(max = 50, message = "At most 50 members can be invited at once")
+    private List<@Pattern(regexp = "^[0-9+]{10,15}$", message = "Phone number must be 10-15 digits") String> initialMemberPhones;
 }

@@ -1,5 +1,7 @@
 package com.paycircle.dto;
 
+import jakarta.validation.constraints.Digits;
+
 import com.paycircle.enums.ExpenseCategory;
 import com.paycircle.enums.RecurringFrequency;
 import com.paycircle.enums.SplitType;
@@ -30,6 +32,7 @@ public class CreateRecurringExpenseRequest {
 
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.01", message = "Amount must be greater than zero")
+    @Digits(integer = 10, fraction = 2, message = "Amount can have at most 10 digits and 2 decimal places")
     private BigDecimal amount;
 
     @NotNull(message = "Category is required")
