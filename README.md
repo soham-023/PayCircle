@@ -284,3 +284,16 @@ PayCircle/
 
 ## 📄 License
 This project is open-source and available under the **Apache License 2.0**.
+
+---
+
+## ✅ Input Limits (Dec 2026)
+
+| Field | Rule |
+|---|---|
+| Money amounts (expenses, splits, settlements, payment requests, recurring) | > 0, at most 10 integer digits and 2 decimals (matches `NUMERIC(12,2)`) |
+| Login email/phone, password | at most 255 / 128 characters |
+| Avatar URL | blank or `http(s)://`, at most 255 characters |
+| Group initial member phones | 10–15 digits each, at most 50 per request |
+
+Requests that break these rules return **400 Bad Request** with a field-level message.
