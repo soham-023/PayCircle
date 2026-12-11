@@ -14,6 +14,7 @@ export default function QRModal({ isOpen, onClose, details, onPaymentConfirmed }
 
   const copyUpiId = () => {
     navigator.clipboard.writeText(details.payeeUpiId);
+    
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -22,6 +23,7 @@ export default function QRModal({ isOpen, onClose, details, onPaymentConfirmed }
     setConfirming(true);
     try {
       if (onPaymentConfirmed) {
+        
         await onPaymentConfirmed();
       }
       confetti({
