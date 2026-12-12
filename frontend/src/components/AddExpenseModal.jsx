@@ -11,6 +11,7 @@ const CATEGORIES = [
   { id: 'ENTERTAINMENT', label: 'Entertainment', icon: '🎬' },
   { id: 'UTILITIES', label: 'Utilities & Bills', icon: '💡' },
   { id: 'SHOPPING', label: 'Shopping', icon: '🛍️' },
+  
   { id: 'TRAVEL', label: 'Travel & Trips', icon: '✈️' },
   { id: 'GROCERIES', label: 'Groceries', icon: '🛒' },
   { id: 'HEALTH', label: 'Health & Medical', icon: '💊' },
@@ -24,6 +25,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('FOOD_AND_DRINK');
+  
   const [splitType, setSplitType] = useState('EQUAL');
   const [paidById, setPaidById] = useState(user?.id || '');
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().split('T')[0]);
@@ -40,6 +42,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
     setError('');
     if (editingExpense) {
       setGroupId(editingExpense.groupId || defaultGroupId || (groups?.[0]?.id ?? ''));
+      
       setTitle(editingExpense.title || '');
       setAmount(String(editingExpense.amount || ''));
       setCategory(editingExpense.category || 'FOOD_AND_DRINK');
@@ -62,6 +65,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
   useEffect(() => {
     if (groups && groupId) {
       const g = groups.find((grp) => String(grp.id) === String(groupId));
+      
       setSelectedGroup(g);
       if (g && g.members) {
         const existingMap = new Map();
