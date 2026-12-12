@@ -26,6 +26,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
+      
       // Clear token if invalid or expired
       
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
@@ -42,6 +43,7 @@ export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   
   register: (data) => api.post('/auth/register', data),
+  
 };
 
 export const userAPI = {
@@ -51,6 +53,7 @@ export const userAPI = {
   updateProfile: (data) => api.put('/users/me', data),
   
   searchUsers: (query) => api.get(`/users/search?query=${encodeURIComponent(query)}`),
+  
 };
 
 export const groupAPI = {
