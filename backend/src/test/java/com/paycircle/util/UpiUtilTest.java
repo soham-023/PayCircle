@@ -39,7 +39,7 @@ class UpiUtilTest {
     @DisplayName("Falls back to defaults for blank name and note")
     void defaultsForBlankFields() {
         String uri = UpiUtil.generateUpiUri("soham@okaxis", "  ", null, null);
-        assertEquals("upi://pay?pa=soham@okaxis&pn=Payee&am=0.00&tn=PayCircle%20Payment&cu=INR", uri);
+        assertEquals("upi://pay?pa=soham@okaxis&pn=Payee&tn=PayCircle%20Payment&cu=INR", uri);
     }
 
     @Test

@@ -34,10 +34,19 @@ public class UpiUtil {
 
         String safeUpiId = encode(upiId.trim());
         String safeName = encode(payeeName != null && !payeeName.isBlank() ? payeeName.trim() : "Payee");
-        String safeAmount = amount != null ? amount.setScale(2, RoundingMode.HALF_UP).toPlainString() : "0.00";
         String safeNote = encode(note != null && !note.isBlank() ? note.trim() : "PayCircle Payment");
 
-        return String.format("upi://pay?pa=%s&pn=%s&am=%s&tn=%s&cu=INR", safeUpiId, safeName, safeAmount, safeNote);
+        // A missing or non-positive amount leaves "am" out, so the payer's UPI app asks for it
+        // instead of rejecting a zero-rupee request.
+        String amountParam = isPayableAmount(amount)
+                ? "&am=" + amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
+                : "";
+
+        return String.format("upi://pay?pa=%s&pn=%s%s&tn=%s&cu=INR", safeUpiId, safeName, amountParam, safeNote);
+    }
+
+    private static boolean isPayableAmount(BigDecimal amount) {
+        return amount != null && amount.setScale(2, RoundingMode.HALF_UP).signum() > 0;
     }
 
     /**
