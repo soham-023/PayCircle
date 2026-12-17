@@ -40,6 +40,13 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/t/param")
         String param(@RequestParam int month) { return "ok" + month; }
 
+        @GetMapping("/t/no-resource")
+        @SuppressWarnings("deprecation")
+        void noResource() throws Exception {
+            throw new org.springframework.web.servlet.resource.NoResourceFoundException(
+                    org.springframework.http.HttpMethod.GET, "favicon.ico");
+        }
+
         @PostMapping("/t/body")
         String body(@RequestBody java.util.Map<String, Object> body) { return "ok"; }
     }
@@ -118,5 +125,13 @@ class GlobalExceptionHandlerTest {
     @DisplayName("Wrong HTTP method -> 405")
     void wrongMethod() throws Exception {
         mockMvc.perform(post("/t/not-found")).andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    @DisplayName("Unknown path (NoResourceFoundException) -> 404, not 500")
+    void unknownPath() throws Exception {
+        mockMvc.perform(get("/t/no-resource"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("No endpoint found for GET /t/no-resource"));
     }
 }

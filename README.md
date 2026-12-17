@@ -297,3 +297,11 @@ This project is open-source and available under the **Apache License 2.0**.
 | Group initial member phones | 10–15 digits each, at most 50 per request |
 
 Requests that break these rules return **400 Bad Request** with a field-level message.
+
+## 🔗 UPI Links & Settlement Output (Dec 2026)
+
+- **Amount is optional in UPI links.** When an amount is missing, zero or negative, the `am` parameter is left out so the payer's UPI app asks for it instead of rejecting a ₹0 request. Amounts are rounded to 2 decimals (half-up).
+- **Notes are capped at 50 characters** (`UpiUtil.MAX_NOTE_LENGTH`), cut on whole characters so an emoji is never split.
+- **Stable suggestions.** `DebtSimplifier` breaks equal-balance ties by user id, so the same balances always produce the same "who pays whom" list. Balances under ₹0.01 count as settled.
+- **Unknown paths return 404** with the standard error body, rather than a logged 500.
+- **`GET /api/health`** now returns a UTC ISO-8601 `timestamp` and `uptimeSeconds`.

@@ -2,15 +2,23 @@ export const formatCurrency = (amount) => {
   if (amount === undefined || amount === null) return '₹0.00';
   const num = typeof amount === 'number' ? amount : parseFloat(amount);
   if (isNaN(num)) return '₹0.00';
-  return '₹' + num.toLocaleString('en-IN', {
+  const formatted = Math.abs(num).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  // Put the sign before the rupee symbol (-₹250.00, not ₹-250.00); never show -₹0.00.
+  return (num < 0 && formatted !== '0.00' ? '-₹' : '₹') + formatted;
+};
+
+const toValidDate = (dateStr) => {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  return isNaN(d.getTime()) ? null : d;
 };
 
 export const formatDate = (dateStr) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
+  const d = toValidDate(dateStr);
+  if (!d) return '';
   return d.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -19,14 +27,25 @@ export const formatDate = (dateStr) => {
 };
 
 export const formatDateTime = (dateStr) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
+  const d = toValidDate(dateStr);
+  if (!d) return '';
   return d.toLocaleString('en-IN', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   });
+};
+
+// FOOD_AND_DRINK -> "Food And Drink", so a category added on the backend still reads well.
+export const humanizeEnum = (value) => {
+  if (!value) return 'Other';
+  return String(value)
+    .toLowerCase()
+    .split('_')
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 };
 
 export const getCategoryBadge = (category) => {
@@ -42,7 +61,7 @@ export const getCategoryBadge = (category) => {
     HEALTH: { label: 'Health', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
     OTHER: { label: 'Other', bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' },
   };
-  return map[category] || { label: category, bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
+  return map[category] || { label: humanizeEnum(category), bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
 };
 
 export const getGroupCategoryIcon = (category) => {
