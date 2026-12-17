@@ -37,6 +37,17 @@ export const formatDateTime = (dateStr) => {
   });
 };
 
+// FOOD_AND_DRINK -> "Food And Drink", so a category added on the backend still reads well.
+export const humanizeEnum = (value) => {
+  if (!value) return 'Other';
+  return String(value)
+    .toLowerCase()
+    .split('_')
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+};
+
 export const getCategoryBadge = (category) => {
   const map = {
     FOOD_AND_DRINK: { label: 'Food & Drink', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
@@ -50,7 +61,7 @@ export const getCategoryBadge = (category) => {
     HEALTH: { label: 'Health', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
     OTHER: { label: 'Other', bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' },
   };
-  return map[category] || { label: category, bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
+  return map[category] || { label: humanizeEnum(category), bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' };
 };
 
 export const getGroupCategoryIcon = (category) => {
