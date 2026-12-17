@@ -50,11 +50,14 @@ public class DebtSimplifier {
         }
 
         // Priority queues: creditors (max heap: largest positive balance) and debtors (min heap: largest negative balance)
+        // Ties on amount are broken by user id, so the same balances always give the same suggestions.
+        Comparator<ParticipantBalance> byUserId = Comparator.comparing(
+                p -> p.getUser().getId(), Comparator.nullsLast(Comparator.naturalOrder()));
         PriorityQueue<ParticipantBalance> creditors = new PriorityQueue<>(
-                (a, b) -> b.getBalance().compareTo(a.getBalance())
+                Comparator.comparing(ParticipantBalance::getBalance).reversed().thenComparing(byUserId)
         );
         PriorityQueue<ParticipantBalance> debtors = new PriorityQueue<>(
-                Comparator.comparing(ParticipantBalance::getBalance)
+                Comparator.comparing(ParticipantBalance::getBalance).thenComparing(byUserId)
         );
 
         for (Map.Entry<Long, BigDecimal> entry : netBalances.entrySet()) {
