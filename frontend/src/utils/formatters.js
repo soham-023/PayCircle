@@ -10,9 +10,15 @@ export const formatCurrency = (amount) => {
   return (num < 0 && formatted !== '0.00' ? '-₹' : '₹') + formatted;
 };
 
-export const formatDate = (dateStr) => {
-  if (!dateStr) return '';
+const toValidDate = (dateStr) => {
+  if (!dateStr) return null;
   const d = new Date(dateStr);
+  return isNaN(d.getTime()) ? null : d;
+};
+
+export const formatDate = (dateStr) => {
+  const d = toValidDate(dateStr);
+  if (!d) return '';
   return d.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -21,8 +27,8 @@ export const formatDate = (dateStr) => {
 };
 
 export const formatDateTime = (dateStr) => {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
+  const d = toValidDate(dateStr);
+  if (!d) return '';
   return d.toLocaleString('en-IN', {
     day: 'numeric',
     month: 'short',
