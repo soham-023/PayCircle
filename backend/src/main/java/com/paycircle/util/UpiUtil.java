@@ -13,6 +13,9 @@ public class UpiUtil {
     /** NPCI VPA format: handle@psp, e.g. soham@okaxis or 9876543210@ybl. */
     private static final Pattern VPA_PATTERN = Pattern.compile("^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$");
 
+    /** Several UPI apps cut or reject long "tn" values, so notes are capped at this many characters. */
+    public static final int MAX_NOTE_LENGTH = 50;
+
     private UpiUtil() {
     }
 
@@ -34,7 +37,7 @@ public class UpiUtil {
 
         String safeUpiId = encode(upiId.trim());
         String safeName = encode(payeeName != null && !payeeName.isBlank() ? payeeName.trim() : "Payee");
-        String safeNote = encode(note != null && !note.isBlank() ? note.trim() : "PayCircle Payment");
+        String safeNote = encode(truncateNote(note != null && !note.isBlank() ? note.trim() : "PayCircle Payment"));
 
         // A missing or non-positive amount leaves "am" out, so the payer's UPI app asks for it
         // instead of rejecting a zero-rupee request.
@@ -43,6 +46,15 @@ public class UpiUtil {
                 : "";
 
         return String.format("upi://pay?pa=%s&pn=%s%s&tn=%s&cu=INR", safeUpiId, safeName, amountParam, safeNote);
+    }
+
+    /** Shortens a note to {@link #MAX_NOTE_LENGTH} code points without splitting an emoji or surrogate pair. */
+    static String truncateNote(String note) {
+        if (note.codePointCount(0, note.length()) <= MAX_NOTE_LENGTH) {
+            return note;
+        }
+        int end = note.offsetByCodePoints(0, MAX_NOTE_LENGTH);
+        return note.substring(0, end).trim();
     }
 
     private static boolean isPayableAmount(BigDecimal amount) {
