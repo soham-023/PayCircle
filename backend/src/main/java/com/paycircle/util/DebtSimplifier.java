@@ -13,6 +13,13 @@ import java.util.*;
  */
 public class DebtSimplifier {
 
+    /** Balances smaller than one paisa are treated as settled. */
+    private static final BigDecimal MIN_BALANCE = new BigDecimal("0.01");
+    private static final BigDecimal NEG_MIN_BALANCE = MIN_BALANCE.negate();
+
+    private DebtSimplifier() {
+    }
+
     public static class ParticipantBalance {
         private final UserSummaryResponse user;
         private BigDecimal balance;
@@ -38,6 +45,9 @@ public class DebtSimplifier {
     public static List<SuggestedSettlement> simplifyDebts(Map<Long, UserSummaryResponse> usersMap,
                                                           Map<Long, BigDecimal> netBalances) {
         List<SuggestedSettlement> suggestions = new ArrayList<>();
+        if (usersMap == null || netBalances == null || netBalances.isEmpty()) {
+            return suggestions;
+        }
 
         // Priority queues: creditors (max heap: largest positive balance) and debtors (min heap: largest negative balance)
         PriorityQueue<ParticipantBalance> creditors = new PriorityQueue<>(
@@ -49,16 +59,16 @@ public class DebtSimplifier {
 
         for (Map.Entry<Long, BigDecimal> entry : netBalances.entrySet()) {
             Long userId = entry.getKey();
-            BigDecimal balance = entry.getValue().setScale(2, RoundingMode.HALF_UP);
             UserSummaryResponse user = usersMap.get(userId);
 
-            if (user == null) {
+            if (user == null || entry.getValue() == null) {
                 continue;
             }
+            BigDecimal balance = entry.getValue().setScale(2, RoundingMode.HALF_UP);
 
-            if (balance.compareTo(new BigDecimal("0.01")) >= 0) {
+            if (balance.compareTo(MIN_BALANCE) >= 0) {
                 creditors.offer(new ParticipantBalance(user, balance));
-            } else if (balance.compareTo(new BigDecimal("-0.01")) <= 0) {
+            } else if (balance.compareTo(NEG_MIN_BALANCE) <= 0) {
                 debtors.offer(new ParticipantBalance(user, balance));
             }
         }
@@ -92,12 +102,12 @@ public class DebtSimplifier {
             BigDecimal remainingCredit = creditAmount.subtract(settlementAmount).setScale(2, RoundingMode.HALF_UP);
             BigDecimal remainingDebit = debtor.getBalance().add(settlementAmount).setScale(2, RoundingMode.HALF_UP);
 
-            if (remainingCredit.compareTo(new BigDecimal("0.01")) >= 0) {
+            if (remainingCredit.compareTo(MIN_BALANCE) >= 0) {
                 creditor.setBalance(remainingCredit);
                 creditors.offer(creditor);
             }
 
-            if (remainingDebit.compareTo(new BigDecimal("-0.01")) <= 0) {
+            if (remainingDebit.compareTo(NEG_MIN_BALANCE) <= 0) {
                 debtor.setBalance(remainingDebit);
                 debtors.offer(debtor);
             }
