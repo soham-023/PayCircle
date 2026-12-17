@@ -2,10 +2,12 @@ export const formatCurrency = (amount) => {
   if (amount === undefined || amount === null) return '₹0.00';
   const num = typeof amount === 'number' ? amount : parseFloat(amount);
   if (isNaN(num)) return '₹0.00';
-  return '₹' + num.toLocaleString('en-IN', {
+  const formatted = Math.abs(num).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  // Put the sign before the rupee symbol (-₹250.00, not ₹-250.00); never show -₹0.00.
+  return (num < 0 && formatted !== '0.00' ? '-₹' : '₹') + formatted;
 };
 
 export const formatDate = (dateStr) => {
