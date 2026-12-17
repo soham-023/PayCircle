@@ -77,4 +77,39 @@ class UpiUtilTest {
         assertFalse(UpiUtil.isValidUpiId(vpa));
         assertNull(UpiUtil.generateUpiUri(vpa, "Soham", BigDecimal.ONE, "x"));
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "0.00", "0.004", "-25"})
+    @DisplayName("Leaves the amount out when it is zero or negative")
+    void omitsNonPositiveAmount(String amount) {
+        String uri = UpiUtil.generateUpiUri("soham@okaxis", "Soham", new BigDecimal(amount), "Tea");
+        assertEquals("upi://pay?pa=soham@okaxis&pn=Soham&tn=Tea&cu=INR", uri);
+    }
+
+    @Test
+    @DisplayName("Keeps the smallest payable amount")
+    void keepsOnePaisa() {
+        String uri = UpiUtil.generateUpiUri("soham@okaxis", "Soham", new BigDecimal("0.005"), "Tea");
+        assertTrue(uri.contains("&am=0.01&"), uri);
+    }
+
+    @Test
+    @DisplayName("Caps long notes at 50 characters")
+    void capsLongNotes() {
+        String longNote = "Goa trip ".repeat(10);
+        String uri = UpiUtil.generateUpiUri("soham@okaxis", "Soham", BigDecimal.TEN, longNote);
+        String tn = uri.substring(uri.indexOf("tn=") + 3, uri.indexOf("&cu="));
+        String decoded = java.net.URLDecoder.decode(tn, java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(decoded.length() <= UpiUtil.MAX_NOTE_LENGTH, decoded);
+        assertTrue(longNote.startsWith(decoded), decoded);
+    }
+
+    @Test
+    @DisplayName("Never splits an emoji when shortening a note")
+    void truncatesOnCodePoints() {
+        String note = "a".repeat(49) + "\uD83C\uDF55pizza";
+        String cut = UpiUtil.truncateNote(note);
+        assertEquals(UpiUtil.MAX_NOTE_LENGTH, cut.codePointCount(0, cut.length()));
+        assertTrue(cut.endsWith("\uD83C\uDF55"), cut);
+    }
 }
