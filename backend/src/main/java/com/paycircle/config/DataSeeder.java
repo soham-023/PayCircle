@@ -1,6 +1,7 @@
 package com.paycircle.config;
 
 import com.paycircle.dto.CreateExpenseRequest;
+
 import com.paycircle.dto.CreateGroupRequest;
 import com.paycircle.dto.ExpenseSplitRequest;
 import com.paycircle.dto.GroupResponse;
@@ -25,6 +26,7 @@ import java.util.List;
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;
+    
     private final GroupRepository groupRepository;
     private final GroupMemberRepository groupMemberRepository;
     private final ExpenseRepository expenseRepository;
@@ -49,6 +51,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 1. Create Users
         User soham = userRepository.save(User.builder()
+                                         
                 .name("Soham Chintawar")
                 .email("soham@paycircle.app")
                 .phone("+919876543210")
@@ -60,6 +63,7 @@ public class DataSeeder implements CommandLineRunner {
 
         User priya = userRepository.save(User.builder()
                 .name("Priya Sharma")
+                                         
                 .email("priya@paycircle.app")
                 .phone("+919876543211")
                 .password(passwordEncoder.encode("password123"))
@@ -97,6 +101,7 @@ public class DataSeeder implements CommandLineRunner {
 
         Group roommates = groupRepository.save(Group.builder()
                 .name("Flat 402 Roommates")
+                                               
                 .description("Monthly rent, maid, groceries, electricity, and WiFi")
                 .category(GroupCategory.HOME)
                 .createdBy(priya)
