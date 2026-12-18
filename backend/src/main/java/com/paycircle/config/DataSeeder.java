@@ -76,6 +76,7 @@ public class DataSeeder implements CommandLineRunner {
                 .email("rahul@paycircle.app")
                                          
                 .phone("+919876543212")
+                                         
                 .password(passwordEncoder.encode("password123"))
                 .upiId("rahul@okhdfc")
                 .avatarUrl("https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150")
@@ -92,6 +93,7 @@ public class DataSeeder implements CommandLineRunner {
 
         // 2. Create Groups
         Group goaTrip = groupRepository.save(Group.builder()
+                                             
                 .name("Goa Trip 2026")
                                              
                 .description("Beach resort, bike rentals, seafood shacks, and water sports")
@@ -112,6 +114,7 @@ public class DataSeeder implements CommandLineRunner {
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(priya).role(GroupRole.MEMBER).build());
         
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(rahul).role(GroupRole.MEMBER).build());
+        
         groupMemberRepository.save(GroupMember.builder().group(goaTrip).user(ananya).role(GroupRole.MEMBER).build());
 
         groupMemberRepository.save(GroupMember.builder().group(roommates).user(priya).role(GroupRole.ADMIN).build());
@@ -133,6 +136,7 @@ public class DataSeeder implements CommandLineRunner {
 
         BigDecimal share3000 = new BigDecimal("3000.00");
         expenseSplitRepository.save(ExpenseSplit.builder().expense(villaExp).user(soham).amount(share3000).build());
+        
         expenseSplitRepository.save(ExpenseSplit.builder().expense(villaExp).user(priya).amount(share3000).build());
         expenseSplitRepository.save(ExpenseSplit.builder().expense(villaExp).user(rahul).amount(share3000).build());
         expenseSplitRepository.save(ExpenseSplit.builder().expense(villaExp).user(ananya).amount(share3000).build());
@@ -143,6 +147,7 @@ public class DataSeeder implements CommandLineRunner {
                 .title("Curlies Shack Beach Dinner")
                 .description("Grilled seafood, mocktails and snacks")
                 .amount(new BigDecimal("4800.00"))
+                                                   
                 .category(ExpenseCategory.FOOD_AND_DRINK)
                 .splitType(SplitType.EQUAL)
                 .paidBy(priya)
