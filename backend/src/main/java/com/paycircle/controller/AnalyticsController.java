@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
@@ -28,12 +29,15 @@ public class AnalyticsController {
     @GetMapping("/group/{groupId}")
     @Operation(summary = "Get spending breakdown and trend charts for a specific group")
     
+    
     public ResponseEntity<GroupAnalyticsResponse> getGroupAnalytics(@PathVariable Long groupId) {
+        
         return ResponseEntity.ok(analyticsService.getGroupAnalytics(groupId));
     }
 
     @GetMapping("/personal")
     @Operation(summary = "Get overall personal expense statistics, category breakdown, and monthly trend")
+    
     
     public ResponseEntity<PersonalAnalyticsResponse> getPersonalAnalytics() {
         
