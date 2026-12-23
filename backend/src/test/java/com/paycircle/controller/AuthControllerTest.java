@@ -2,12 +2,14 @@ package com.paycircle.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.paycircle.dto.LoginRequest;
+
 import com.paycircle.dto.RegisterRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,6 +42,7 @@ public class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isString())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
+            
                 .andExpect(jsonPath("$.user.email").value("soham@paycircle.app"));
     }
 
@@ -48,6 +51,7 @@ public class AuthControllerTest {
     public void testLoginWithPhone() throws Exception {
         LoginRequest loginRequest = LoginRequest.builder()
                 .usernameOrPhone("+919876543210")
+            
                 .password("password123")
                 .build();
 
@@ -62,6 +66,7 @@ public class AuthControllerTest {
     @Test
     @DisplayName("Should successfully register a new user")
     public void testRegisterSuccess() throws Exception {
+        
         RegisterRequest registerRequest = RegisterRequest.builder()
                 .name("New User")
                 .email("newuser" + System.currentTimeMillis() + "@paycircle.app")
