@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Receipt, Check, AlertCircle, Users } from 'lucide-react';
 import { expenseAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+
 import { formatCurrency } from '../utils/formatters';
 
 const CATEGORIES = [
@@ -14,6 +15,7 @@ const CATEGORIES = [
   
   { id: 'TRAVEL', label: 'Travel & Trips', icon: '✈️' },
   { id: 'GROCERIES', label: 'Groceries', icon: '🛒' },
+  
   { id: 'HEALTH', label: 'Health & Medical', icon: '💊' },
   { id: 'OTHER', label: 'General / Other', icon: '📝' },
 ];
@@ -24,6 +26,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
   const [groupId, setGroupId] = useState(defaultGroupId || '');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
+  
   const [category, setCategory] = useState('FOOD_AND_DRINK');
   
   const [splitType, setSplitType] = useState('EQUAL');
@@ -33,6 +36,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
 
   // Selected members for split
   const [selectedGroup, setSelectedGroup] = useState(null);
+  
   const [memberSplits, setMemberSplits] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -44,6 +48,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
       setGroupId(editingExpense.groupId || defaultGroupId || (groups?.[0]?.id ?? ''));
       
       setTitle(editingExpense.title || '');
+      
       setAmount(String(editingExpense.amount || ''));
       setCategory(editingExpense.category || 'FOOD_AND_DRINK');
       setSplitType(editingExpense.splitType || 'EQUAL');
@@ -54,6 +59,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
       setGroupId(defaultGroupId || (groups?.[0]?.id ?? ''));
       setTitle('');
       setAmount('');
+      
       setCategory('FOOD_AND_DRINK');
       setSplitType('EQUAL');
       setPaidById(user?.id || '');
@@ -74,6 +80,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
         }
         setMemberSplits(
           g.members.map((m) => {
+            
             const prev = existingMap.get(m.user.id);
             return {
               userId: m.user.id,
@@ -93,6 +100,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
   if (!isOpen) return null;
 
   const totalNum = parseFloat(amount) || 0;
+  
   const includedCount = memberSplits.filter((m) => m.included).length;
 
   const handleToggleMember = (userId) => {
