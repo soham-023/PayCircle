@@ -264,6 +264,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
 
           {/* Amount, Category, Paid By, Date */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            
             <div className="sm:col-span-1">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Amount (₹)
@@ -272,6 +273,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
                 type="number"
                 step="0.01"
                 min="0.01"
+                
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
@@ -286,6 +288,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
               </label>
               <select
                 value={category}
+                
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               >
@@ -304,6 +307,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
               <select
                 value={paidById}
                 onChange={(e) => setPaidById(e.target.value)}
+                
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               >
                 {selectedGroup?.members?.map((m) => (
@@ -320,6 +324,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
               </label>
               <input
                 type="date"
+                
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
@@ -335,6 +340,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
             <div className="grid grid-cols-4 gap-2">
               {[
                 { id: 'EQUAL', label: '= Equal' },
+      
                 { id: 'EXACT', label: '₹ Exact' },
                 { id: 'PERCENTAGE', label: '% Percent' },
                 { id: 'SHARES', label: '÷ Shares' },
@@ -345,6 +351,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
                   onClick={() => setSplitType(st.id)}
                   className={`py-2 px-3 text-xs font-bold rounded-xl border transition ${
                     splitType === st.id
+                    
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
@@ -359,6 +366,7 @@ export default function AddExpenseModal({ isOpen, onClose, groups, defaultGroupI
           <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-200/80 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700 pb-2 border-b border-slate-200">
               <span>Split Participants ({includedCount})</span>
+              
               <span>
                 {splitType === 'EQUAL' && includedCount > 0 && totalNum > 0 && (
                   <span className="text-emerald-700">
