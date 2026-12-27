@@ -4,6 +4,7 @@ import com.paycircle.dto.BudgetResponse;
 import com.paycircle.dto.CreateBudgetRequest;
 import com.paycircle.entity.Budget;
 import com.paycircle.entity.Expense;
+
 import com.paycircle.entity.Group;
 import com.paycircle.entity.User;
 import com.paycircle.enums.ActivityType;
@@ -31,6 +32,7 @@ public class BudgetService {
     private final ExpenseRepository expenseRepository;
     private final GroupRepository groupRepository;
     private final UserService userService;
+    
     private final GroupService groupService;
     private final ActivityService activityService;
     private final NotificationService notificationService;
@@ -51,6 +53,7 @@ public class BudgetService {
                 .user(group == null ? currentUser : null)
                 .category(request.getCategory())
                 .limitAmount(request.getLimitAmount().setScale(2, RoundingMode.HALF_UP))
+            
                 .month(request.getMonth())
                 .year(request.getYear())
                 .alertThresholdPercent(request.getAlertThresholdPercent() != null ? request.getAlertThresholdPercent() : 80)
@@ -68,6 +71,7 @@ public class BudgetService {
 
     @Transactional(readOnly = true)
     public List<BudgetResponse> getGroupBudgets(Long groupId, Integer month, Integer year) {
+        
         User currentUser = userService.getCurrentAuthenticatedUser();
         groupService.validateMembership(groupId, currentUser.getId());
 
