@@ -187,8 +187,14 @@ public class PaymentRequestService {
 
     @Transactional(readOnly = true)
     public UpiPaymentDetailsResponse getUpiPaymentDetails(Long requestId) {
+        User currentUser = userService.getCurrentAuthenticatedUser();
         PaymentRequest request = paymentRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment request not found with id: " + requestId));
+
+        // The payee's UPI ID is personal data: only the two people on the request may see it.
+        if (!isParticipant(request, currentUser.getId())) {
+            throw new UnauthorizedException("Only the sender or recipient can view payment details for this request");
+        }
 
         User payee = request.getSender();
         if (payee.getUpiId() == null || payee.getUpiId().isBlank()) {
@@ -201,6 +207,10 @@ public class PaymentRequestService {
                 request.getAmount(),
                 request.getNote() != null ? request.getNote() : "PayCircle Request #" + request.getId()
         );
+    }
+
+    private static boolean isParticipant(PaymentRequest request, Long userId) {
+        return request.getSender().getId().equals(userId) || request.getRecipient().getId().equals(userId);
     }
 
     public PaymentRequestResponse mapToResponse(PaymentRequest r) {
