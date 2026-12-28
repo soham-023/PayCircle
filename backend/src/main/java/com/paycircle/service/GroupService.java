@@ -211,8 +211,12 @@ public class GroupService {
                 currentUser.getName() + " removed " + removedUser.getName() + " from the group");
     }
 
+    public boolean isMember(Long groupId, Long userId) {
+        return groupMemberRepository.existsByGroupIdAndUserId(groupId, userId);
+    }
+
     public void validateMembership(Long groupId, Long userId) {
-        if (!groupMemberRepository.existsByGroupIdAndUserId(groupId, userId)) {
+        if (!isMember(groupId, userId)) {
             throw new UnauthorizedException("Access denied: You are not a member of group ID " + groupId);
         }
     }

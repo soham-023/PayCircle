@@ -1,13 +1,17 @@
 package com.paycircle.service;
 
+import com.paycircle.dto.CreatePaymentRequestDto;
 import com.paycircle.dto.UpiPaymentDetailsResponse;
+import com.paycircle.entity.Group;
 import com.paycircle.entity.PaymentRequest;
 import com.paycircle.entity.User;
 import com.paycircle.enums.RequestStatus;
 import com.paycircle.exception.BadRequestException;
 import com.paycircle.exception.ResourceNotFoundException;
 import com.paycircle.exception.UnauthorizedException;
+import com.paycircle.repository.GroupRepository;
 import com.paycircle.repository.PaymentRequestRepository;
+import com.paycircle.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,7 +25,8 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -32,6 +37,21 @@ class PaymentRequestServiceTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private GroupRepository groupRepository;
+
+    @Mock
+    private GroupService groupService;
+
+    @Mock
+    private ActivityService activityService;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private PaymentRequestService paymentRequestService;
@@ -106,5 +126,50 @@ class PaymentRequestServiceTest {
         when(paymentRequestRepository.findById(404L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> paymentRequestService.getUpiPaymentDetails(404L));
+    }
+
+    private CreatePaymentRequestDto groupRequest() {
+        Group g = new Group();
+        g.setId(5L);
+        g.setName("Goa Trip");
+        when(groupRepository.findById(5L)).thenReturn(Optional.of(g));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(recipient));
+        when(paymentRequestRepository.save(any(PaymentRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+        return CreatePaymentRequestDto.builder().recipientId(2L).groupId(5L).amount(new BigDecimal("120")).build();
+    }
+
+    @Test
+    @DisplayName("group request between two members is created")
+    void groupRequestBetweenMembers() {
+        signedInAs(sender);
+        CreatePaymentRequestDto dto = groupRequest();
+        when(groupService.isMember(5L, 2L)).thenReturn(true);
+
+        assertEquals(5L, paymentRequestService.createPaymentRequest(dto).getGroupId());
+        verify(groupService).validateMembership(5L, 1L);
+    }
+
+    @Test
+    @DisplayName("sender outside the group cannot attach a request to it")
+    void senderOutsideGroup() {
+        signedInAs(sender);
+        CreatePaymentRequestDto dto = groupRequest();
+        doThrow(new UnauthorizedException("Access denied")).when(groupService).validateMembership(5L, 1L);
+
+        assertThrows(UnauthorizedException.class, () -> paymentRequestService.createPaymentRequest(dto));
+        verify(paymentRequestRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("recipient outside the group gets a 400 naming them and the group")
+    void recipientOutsideGroup() {
+        signedInAs(sender);
+        CreatePaymentRequestDto dto = groupRequest();
+        when(groupService.isMember(5L, 2L)).thenReturn(false);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> paymentRequestService.createPaymentRequest(dto));
+        assertTrue(ex.getMessage().contains("Ravi"));
+        assertTrue(ex.getMessage().contains("Goa Trip"));
+        verify(paymentRequestRepository, never()).save(any());
     }
 }
