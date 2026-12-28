@@ -56,11 +56,14 @@ public class UserService {
         if (request.getName() != null && !request.getName().isBlank()) {
             user.setName(request.getName().trim());
         }
-        if (request.getPhone() != null && !request.getPhone().isBlank() && !request.getPhone().equals(user.getPhone())) {
-            if (userRepository.existsByPhone(request.getPhone().trim())) {
+        // Compare the trimmed value, so re-saving your own number with stray spaces
+        // is not mistaken for taking someone else's.
+        String newPhone = request.getPhone() != null ? request.getPhone().trim() : null;
+        if (newPhone != null && !newPhone.isEmpty() && !newPhone.equals(user.getPhone())) {
+            if (userRepository.existsByPhone(newPhone)) {
                 throw new BadRequestException("Phone number already in use by another account");
             }
-            user.setPhone(request.getPhone().trim());
+            user.setPhone(newPhone);
         }
         if (request.getUpiId() != null) {
             user.setUpiId(request.getUpiId().trim());
