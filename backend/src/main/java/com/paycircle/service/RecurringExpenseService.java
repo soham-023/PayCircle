@@ -77,8 +77,7 @@ public class RecurringExpenseService {
 
     @Transactional
     public RecurringExpenseResponse toggleStatus(Long id) {
-        RecurringExpense recurring = recurringExpenseRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Recurring expense not found with id: " + id));
+        RecurringExpense recurring = findForCurrentMember(id);
 
         recurring.setIsActive(!recurring.getIsActive());
         RecurringExpense updated = recurringExpenseRepository.save(recurring);
@@ -87,8 +86,7 @@ public class RecurringExpenseService {
 
     @Transactional
     public void triggerDueRecurringExpense(Long id) {
-        RecurringExpense recurring = recurringExpenseRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Recurring expense not found with id: " + id));
+        RecurringExpense recurring = findForCurrentMember(id);
 
         // Get group members to create equal split
         List<GroupMember> members = groupMemberRepository.findByGroupId(recurring.getGroup().getId());
@@ -111,6 +109,15 @@ public class RecurringExpenseService {
         // Advance next due date
         recurring.setNextDueDate(calculateNextDate(recurring.getNextDueDate(), recurring.getFrequency()));
         recurringExpenseRepository.save(recurring);
+    }
+
+    /** Loads a recurring template and checks the signed-in user belongs to its group. */
+    private RecurringExpense findForCurrentMember(Long id) {
+        RecurringExpense recurring = recurringExpenseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Recurring expense not found with id: " + id));
+        User currentUser = userService.getCurrentAuthenticatedUser();
+        groupService.validateMembership(recurring.getGroup().getId(), currentUser.getId());
+        return recurring;
     }
 
     private LocalDate calculateNextDate(LocalDate current, RecurringFrequency frequency) {

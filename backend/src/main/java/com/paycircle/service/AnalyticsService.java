@@ -16,12 +16,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class AnalyticsService {
+
+    /** Labels such as "Jan 2027"; fixed to English so they do not change with the server locale. */
+    private static final DateTimeFormatter MONTH_LABEL = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
 
     private final ExpenseRepository expenseRepository;
     private final GroupRepository groupRepository;
@@ -41,9 +45,7 @@ public class AnalyticsService {
         BigDecimal total = BigDecimal.ZERO;
         Map<ExpenseCategory, BigDecimal> categoryMap = new LinkedHashMap<>();
         Map<String, BigDecimal> memberMap = new LinkedHashMap<>();
-        Map<String, BigDecimal> monthlyMap = new TreeMap<>();
-
-        DateTimeFormatter monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy");
+        Map<YearMonth, BigDecimal> monthlyMap = new TreeMap<>();
 
         for (Expense exp : expenses) {
             BigDecimal amt = exp.getAmount();
@@ -59,9 +61,7 @@ public class AnalyticsService {
                     memberMap.getOrDefault(memberName, BigDecimal.ZERO).add(amt));
 
             // Monthly trend
-            String monthYear = exp.getExpenseDate().format(monthFormatter);
-            monthlyMap.put(monthYear,
-                    monthlyMap.getOrDefault(monthYear, BigDecimal.ZERO).add(amt));
+            monthlyMap.merge(YearMonth.from(exp.getExpenseDate()), amt, BigDecimal::add);
         }
 
         return GroupAnalyticsResponse.builder()
@@ -70,7 +70,7 @@ public class AnalyticsService {
                 .totalSpending(total.setScale(2, RoundingMode.HALF_UP))
                 .categorySpending(categoryMap)
                 .memberSpending(memberMap)
-                .monthlyTrend(monthlyMap)
+                .monthlyTrend(toMonthLabels(monthlyMap))
                 .build();
     }
 
@@ -84,9 +84,7 @@ public class AnalyticsService {
         BigDecimal totalPaid = BigDecimal.ZERO;
         BigDecimal totalShare = BigDecimal.ZERO;
         Map<ExpenseCategory, BigDecimal> categoryMap = new LinkedHashMap<>();
-        Map<String, BigDecimal> monthlyMap = new TreeMap<>();
-
-        DateTimeFormatter monthFormatter = DateTimeFormatter.ofPattern("MMM yyyy");
+        Map<YearMonth, BigDecimal> monthlyMap = new TreeMap<>();
 
         for (Expense exp : userExpenses) {
             if (exp.getPaidBy().getId().equals(currentUserId)) {
@@ -100,9 +98,7 @@ public class AnalyticsService {
                     categoryMap.put(exp.getCategory(),
                             categoryMap.getOrDefault(exp.getCategory(), BigDecimal.ZERO).add(split.getAmount()));
 
-                    String monthYear = exp.getExpenseDate().format(monthFormatter);
-                    monthlyMap.put(monthYear,
-                            monthlyMap.getOrDefault(monthYear, BigDecimal.ZERO).add(split.getAmount()));
+                    monthlyMap.merge(YearMonth.from(exp.getExpenseDate()), split.getAmount(), BigDecimal::add);
                 }
             }
         }
@@ -114,7 +110,17 @@ public class AnalyticsService {
                 .totalShare(totalShare.setScale(2, RoundingMode.HALF_UP))
                 .netBalance(netBalance.setScale(2, RoundingMode.HALF_UP))
                 .categorySpending(categoryMap)
-                .monthlyTrend(monthlyMap)
+                .monthlyTrend(toMonthLabels(monthlyMap))
                 .build();
+    }
+
+    /**
+     * Turns a chronologically sorted month map into display labels, keeping the order.
+     * Sorting by the label text instead would put "Apr 2027" before "Jan 2027".
+     */
+    static Map<String, BigDecimal> toMonthLabels(Map<YearMonth, BigDecimal> byMonth) {
+        Map<String, BigDecimal> labelled = new LinkedHashMap<>();
+        byMonth.forEach((month, amount) -> labelled.put(month.format(MONTH_LABEL), amount));
+        return labelled;
     }
 }

@@ -46,9 +46,12 @@ public class NotificationService {
 
     @Transactional
     public void markAsRead(Long notificationId, Long recipientId) {
+        // Someone else's notification is reported exactly like a missing one, so the
+        // endpoint neither silently "succeeds" nor reveals which ids exist.
         Notification notification = notificationRepository.findById(notificationId)
+                .filter(n -> n.getRecipient().getId().equals(recipientId))
                 .orElseThrow(() -> new ResourceNotFoundException("Notification not found with id: " + notificationId));
-        if (notification.getRecipient().getId().equals(recipientId)) {
+        if (!Boolean.TRUE.equals(notification.getIsRead())) {
             notification.setIsRead(true);
             notificationRepository.save(notification);
         }

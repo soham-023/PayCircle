@@ -232,6 +232,9 @@ Tests include:
 - `GlobalExceptionHandlerTest`: HTTP status and message for every handled error (400/401/403/404/405/500).
 - `AuthControllerTest`: MockMvc integration tests verifying user registration, email login, and phone-number login.
 - `PayCircleApplicationTests`: Verifies full Spring context bootstrapping and database initialization.
+- `ActivityServiceTest` / `ActivityControllerTest`: activity page size is clamped to 1-100 and group activity is members-only.
+- `NotificationServiceTest`, `PaymentRequestServiceTest`, `RecurringExpenseServiceTest`, `UserServiceTest`: ownership and membership checks, due-date advance for each frequency, and profile phone handling.
+- `BudgetStatusCalculationTest` / `AnalyticsServiceTest`: budget spend, warning and exceeded flags, personal paid/share/net totals and a chronologically ordered monthly trend.
 
 ### Continuous Integration
 
@@ -305,3 +308,16 @@ Requests that break these rules return **400 Bad Request** with a field-level me
 - **Stable suggestions.** `DebtSimplifier` breaks equal-balance ties by user id, so the same balances always produce the same "who pays whom" list. Balances under ₹0.01 count as settled.
 - **Unknown paths return 404** with the standard error body, rather than a logged 500.
 - **`GET /api/health`** now returns a UTC ISO-8601 `timestamp` and `uptimeSeconds`.
+
+## 🔒 Access Rules (Dec 2026)
+
+| Endpoint | Who may call it |
+|---|---|
+| `GET /api/activity/group/{groupId}` | Members of that group (others get **403**). `limit` is clamped to 1-100. |
+| `GET /api/activity/feed` | Signed-in user; `limit` is clamped to 1-100. |
+| `PATCH /api/notifications/{id}/read` | The notification's recipient. Anyone else gets **404**, the same as a missing id. |
+| `GET /api/payment-requests/{id}/upi-details` | The request's sender or recipient (others get **403**). |
+| `POST /api/payment-requests` with `groupId` | Sender must be a member (**403**); recipient must be a member (**400**). |
+| `PATCH /api/recurring-expenses/{id}/toggle`, `POST /api/recurring-expenses/{id}/trigger` | Members of the recurring expense's group (others get **403**). |
+
+Analytics `monthlyTrend` keys (`"Jan 2027"`) are always in calendar order and English month names, whatever the server locale.

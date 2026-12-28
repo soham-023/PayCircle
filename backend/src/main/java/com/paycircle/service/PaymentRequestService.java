@@ -35,6 +35,7 @@ public class PaymentRequestService {
     private final UserRepository userRepository;
     private final GroupRepository groupRepository;
     private final UserService userService;
+    private final GroupService groupService;
     private final SettlementEngineService settlementEngineService;
     private final ActivityService activityService;
     private final NotificationService notificationService;
@@ -63,6 +64,11 @@ public class PaymentRequestService {
         if (request.getGroupId() != null) {
             group = groupRepository.findById(request.getGroupId())
                     .orElseThrow(() -> new ResourceNotFoundException("Group not found with id: " + request.getGroupId()));
+            // A group-scoped request is settled inside that group, so both people must belong to it.
+            groupService.validateMembership(group.getId(), sender.getId());
+            if (!groupService.isMember(group.getId(), recipient.getId())) {
+                throw new BadRequestException(recipient.getName() + " is not a member of group '" + group.getName() + "'");
+            }
         }
 
         BigDecimal amount = request.getAmount().setScale(2, RoundingMode.HALF_UP);
@@ -187,8 +193,14 @@ public class PaymentRequestService {
 
     @Transactional(readOnly = true)
     public UpiPaymentDetailsResponse getUpiPaymentDetails(Long requestId) {
+        User currentUser = userService.getCurrentAuthenticatedUser();
         PaymentRequest request = paymentRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment request not found with id: " + requestId));
+
+        // The payee's UPI ID is personal data: only the two people on the request may see it.
+        if (!isParticipant(request, currentUser.getId())) {
+            throw new UnauthorizedException("Only the sender or recipient can view payment details for this request");
+        }
 
         User payee = request.getSender();
         if (payee.getUpiId() == null || payee.getUpiId().isBlank()) {
@@ -201,6 +213,10 @@ public class PaymentRequestService {
                 request.getAmount(),
                 request.getNote() != null ? request.getNote() : "PayCircle Request #" + request.getId()
         );
+    }
+
+    private static boolean isParticipant(PaymentRequest request, Long userId) {
+        return request.getSender().getId().equals(userId) || request.getRecipient().getId().equals(userId);
     }
 
     public PaymentRequestResponse mapToResponse(PaymentRequest r) {

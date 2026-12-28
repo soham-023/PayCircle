@@ -20,6 +20,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ActivityService {
 
+    /** Largest page of activity entries a single request may ask for. */
+    public static final int MAX_LIMIT = 100;
+
     private final ActivityLogRepository activityLogRepository;
 
     @Transactional
@@ -37,7 +40,7 @@ public class ActivityService {
     @Transactional(readOnly = true)
     public List<ActivityLogResponse> getGroupActivities(Long groupId, int limit) {
         
-        return activityLogRepository.findByGroupIdOrderByCreatedAtDesc(groupId, PageRequest.of(0, limit))
+        return activityLogRepository.findByGroupIdOrderByCreatedAtDesc(groupId, PageRequest.of(0, clampLimit(limit)))
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -46,10 +49,19 @@ public class ActivityService {
     @Transactional(readOnly = true)
     public List<ActivityLogResponse> getUserFeed(Long userId, int limit) {
         
-        return activityLogRepository.findUserFeed(userId, PageRequest.of(0, limit))
+        return activityLogRepository.findUserFeed(userId, PageRequest.of(0, clampLimit(limit)))
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Keeps the requested page size between 1 and {@link #MAX_LIMIT}, so {@code limit=0}
+     * or a negative value no longer fails inside PageRequest with a 500, and a huge value
+     * cannot pull the whole table.
+     */
+    static int clampLimit(int limit) {
+        return Math.max(1, Math.min(limit, MAX_LIMIT));
     }
 
     public ActivityLogResponse mapToResponse(ActivityLog log) {
