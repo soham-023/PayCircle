@@ -1,6 +1,8 @@
 package com.paycircle.service;
 
+import com.paycircle.dto.CreateExpenseRequest;
 import com.paycircle.entity.Group;
+import com.paycircle.entity.GroupMember;
 import com.paycircle.entity.RecurringExpense;
 import com.paycircle.entity.User;
 import com.paycircle.enums.ExpenseCategory;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +24,7 @@ import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,5 +107,47 @@ class RecurringExpenseServiceTest {
         when(recurringExpenseRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> recurringExpenseService.toggleStatus(99L));
+    }
+
+    private static GroupMember member(long userId) {
+        User u = new User();
+        u.setId(userId);
+        return GroupMember.builder().user(u).build();
+    }
+
+    @Test
+    @DisplayName("triggering posts an equal split across every member and advances the due date")
+    void triggerCreatesExpenseAndAdvances() {
+        when(groupMemberRepository.findByGroupId(5L)).thenReturn(List.of(member(1L), member(2L), member(3L)));
+
+        recurringExpenseService.triggerDueRecurringExpense(20L);
+
+        ArgumentCaptor<CreateExpenseRequest> created = ArgumentCaptor.forClass(CreateExpenseRequest.class);
+        verify(expenseService).createExpense(created.capture());
+        CreateExpenseRequest req = created.getValue();
+        assertEquals("[Recurring] Rent", req.getTitle());
+        assertEquals(5L, req.getGroupId());
+        assertEquals(1L, req.getPaidById());
+        assertEquals(3, req.getSplits().size());
+        // 31 Jan + 1 month clamps to the last day of February
+        assertEquals(LocalDate.of(2027, 2, 28), recurring.getNextDueDate());
+    }
+
+    @Test
+    @DisplayName("daily, weekly and yearly templates advance by their own period")
+    void otherFrequenciesAdvance() {
+        when(groupMemberRepository.findByGroupId(5L)).thenReturn(List.of(member(1L)));
+
+        recurring.setFrequency(RecurringFrequency.DAILY);
+        recurringExpenseService.triggerDueRecurringExpense(20L);
+        assertEquals(LocalDate.of(2027, 2, 1), recurring.getNextDueDate());
+
+        recurring.setFrequency(RecurringFrequency.WEEKLY);
+        recurringExpenseService.triggerDueRecurringExpense(20L);
+        assertEquals(LocalDate.of(2027, 2, 8), recurring.getNextDueDate());
+
+        recurring.setFrequency(RecurringFrequency.YEARLY);
+        recurringExpenseService.triggerDueRecurringExpense(20L);
+        assertEquals(LocalDate.of(2028, 2, 8), recurring.getNextDueDate());
     }
 }
