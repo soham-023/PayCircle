@@ -3,7 +3,7 @@ package com.paycircle.controller;
 import com.paycircle.dto.ActivityLogResponse;
 
 import com.paycircle.service.ActivityService;
-
+import com.paycircle.service.GroupService;
 import com.paycircle.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +21,7 @@ import java.util.List;
 public class ActivityController {
 
     private final ActivityService activityService;
-    
+    private final GroupService groupService;
     private final UserService userService;
 
     @GetMapping("/group/{groupId}")
@@ -32,6 +32,8 @@ public class ActivityController {
         
             @PathVariable Long groupId,
             @RequestParam(defaultValue = "30") int limit) {
+        Long userId = userService.getCurrentAuthenticatedUser().getId();
+        groupService.validateMembership(groupId, userId);
         return ResponseEntity.ok(activityService.getGroupActivities(groupId, limit));
     }
 
