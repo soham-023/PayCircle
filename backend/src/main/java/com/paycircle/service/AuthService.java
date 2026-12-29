@@ -7,6 +7,7 @@ import com.paycircle.dto.UserSummaryResponse;
 import com.paycircle.entity.User;
 import com.paycircle.enums.ActivityType;
 import com.paycircle.exception.BadRequestException;
+
 import com.paycircle.repository.UserRepository;
 import com.paycircle.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class AuthService {
 
         User user = User.builder()
                 .name(request.getName().trim())
+            
                 .email(request.getEmail().trim().toLowerCase())
                 .phone(request.getPhone().trim())
                 .password(passwordEncoder.encode(request.getPassword()))
@@ -52,6 +54,7 @@ public class AuthService {
         return AuthResponse.builder()
                 .token(token)
                 .tokenType("Bearer")
+            
                 .user(mapToSummary(savedUser))
                 .build();
     }
